@@ -1,0 +1,292 @@
+# Fiche de R-Type II pour le frontal d'ArcRecomp (lot R2d, FRONTAL.md). Des données seulement : aucun octet de ROM.
+# Elle est compilée dans l'exécutable (ports/sdl/construire.sh). Format : frontal/include/frontal/fiche.h.
+# Les adresses sont celles du bus du V30 (la RAM de travail de la M84 est en 0xE0000) ; R-Type II n'a pas de
+# décompilation : chaque adresse a été relevée dans MAME (vidages de la RAM, rtype2/build/r2d, hors git), et chaque
+# recette vérifiée contre MAME par un scénario (tests/controls/f2_*.txt, tools/comparer_f2.sh).
+
+[jeu]
+nom = R-Type II
+annee = 1989
+editeur = Irem
+
+[boutons]
+# bouton = clé (réglages) | texte français | texte anglais
+bouton1 = tir | Tir (maintenu : tir chargé) | Fire (hold: charged shot)
+bouton2 = force | Force (lancer, rappeler) | Force (launch, recall)
+# Start met en pause quand la routine du mode (0xE0000) est en jeu : départ, jeu, mort et réapparition, GAME OVER,
+# reprise après un continuer (0x0BB4 à 0x0F45). Hors de là, le jeu a besoin de Start : compte à rebours du CONTINUE
+# (0x101E, 0x1089, 0x10CC), saisie du nom (0x132E à 0x1566), titre et crédits. Start en jeu ne change rien au jeu (pas de
+# second joueur) : tests/controls/start_en_jeu.txt, égal à MAME.
+pause_depart = 0xE0000:2 dans 0x0BB4-0x0F45
+
+[scores]
+# Le tableau des meilleurs scores, en RAM : le meilleur score en 0xE3834 (4 octets), puis dix fiches de 11 octets en
+# 0xE3848 ; entre les deux, 0xE3838-0xE3847 reste à zéro. Le jeu les recopie depuis la ROM à la mise sous tension ;
+# le frontal remet le tableau gardé au VBLANK ci-dessous, une fois la recopie faite et avant tout affichage.
+debut = 0xE3834
+taille = 130
+trame = 420
+
+[entrainement]
+# Ce que l'entraînement pose dans la mémoire du jeu. La routine du mode (0xE0000) passe à 0x0CCB au début d'une
+# partie (la démo a la sienne, 0x08B2) ; la routine du vaisseau (0xE0020) passe à 0x1EE9 quand il entre en jeu, au
+# départ et à chaque réapparition. Avant la boucle de fond (VBLANK 416), le test de la RAM écrit de tout.
+apres = 420
+debut_partie = 0xE0000:2 = 0x0CCB
+en_jeu = 0xE0020:2 = 0x1EE9 si 0xE0000:2 != 0x08B2
+# Le point de départ : au début de la partie, le jeu pose en 0xE3820 (joueur 1) l'adresse, dans le segment de
+# données 0x0040, d'une table de pointeurs vers les sections (0xEF2E, linéaire 0xF32E) : 0xEF34 pour le début du
+# niveau 1. Chaque niveau a deux entrées, son début et son point de reprise, de 0xEF34 à 0xEF4A ; les trois
+# premières de la table sont celles de la démo. Le niveau est construit en lisant 0xE3820 juste après.
+choix = niveau | partie | 0xE3820:2 | Départ | Start | 0xEF34=niveau 1/stage 1, 0xEF36=niveau 1 reprise/stage 1 restart, 0xEF38=niveau 2/stage 2, 0xEF3A=niveau 2 reprise/stage 2 restart, 0xEF3C=niveau 3/stage 3, 0xEF3E=niveau 3 reprise/stage 3 restart, 0xEF40=niveau 4/stage 4, 0xEF42=niveau 4 reprise/stage 4 restart, 0xEF44=niveau 5/stage 5, 0xEF46=niveau 5 reprise/stage 5 restart, 0xEF48=niveau 6/stage 6, 0xEF4A=niveau 6 reprise/stage 6 restart
+# Le tour du joueur 1 (0xE382A ; 0xE382B pour le joueur 2) : 1 au second tour.
+choix = tour | partie | 0xE382A:1 | Tour | Loop | 0=premier/first, 1=second/second
+# L'équipement : les compteurs que remplissent les capsules ; le jeu crée lui-même la Force, les Bits et les missiles.
+choix = force | en_jeu | 0xE0037:1 | Force | Force | 1, 2, 3
+# Le laser (0xE003C) : les capsules y posent 0, 2, 4, 6, 8 ou 10. Les quatre premiers se voient, la Force accrochée
+# et chargée (Force 3, rejeu du 2026-12-11) ; 8 et 10 ne tirent rien de visible sans ennemi : ils restent nommés par
+# leur valeur.
+choix = laser | en_jeu | 0xE003C:1 | Laser | Laser | 0=bleu/blue, 2=boules rouges/red balls, 4=jaune/yellow, 6=hélice/helix, 8, 10
+choix = bits | en_jeu | 0xE0033:1 | Bits | Bits | 1, 2
+choix = missiles | en_jeu | 0xE0035:1 | Missiles | Missiles | 1, 2, 3, 4
+choix = vitesse | en_jeu | 0xE0036:1 | Vitesse | Speed | 1, 2, 3, 4
+# Vies infinies : les vies du joueur 1 (0xE381A, un mot) tenues à 3, hors de la démo.
+vies = 0xE381A:2 = 3 si 0xE0000:2 != 0x08B2
+# L'invulnérabilité : R-Type II n'a pas d'interrupteur pour elle. Le drapeau 0xE38BD a la forme de celui de R-Type
+# (invulnerabilite_tenir, 4000:2FC6) ; le jeu le pose et l'efface lui-même (réapparition, minuteur) : il faut le
+# tenir à chaque trame. Tenu, le vaisseau ne meurt plus, boss compris (R2a, 150 000 trames).
+tenir = invulnerable | 0xE38BD:1 = 1 si 0xE0000:2 != 0x08B2 | Invulnérabilité | Invulnerability
+
+[lieu]
+# Où en est la partie, pour nommer une sauvegarde : le chiffre du niveau en ASCII (0xE38BE, « 1 » à « 6 », et de nouveau
+# « 1 » au second tour) et le tour du joueur 1 (0xE382A).
+niveau = 0xE38BE:1 - 0x30
+tour = 0xE382A:1
+niveaux_par_tour = 6
+
+[infos]
+# Les valeurs de la partie (lot F4, include/frontal/infos.h), pour les panneaux, les statistiques et les succès,
+# relevées dans notre rejeu (égal à MAME) le 2026-12-11.
+# Une partie est en cours quand la routine du mode (0xE0000) va du départ (0x0BB4) à la fin de la partie (0x1566) :
+# départ (0x0BB4, 0x0C2C, 0x0CCB), en jeu (0x0E46, sur les 6 niveaux et le second tour de « longue »), mort et
+# réapparition (0x0F1D, 0x0F2E, 0x0C2C, 0x0CB9, 0x0CEB ; 0x0F1D montre aussi GAME OVER après la dernière vie), puis la
+# fin de partie, qui se continue encore : écran noir (0x0F9A), saisie du nom (0x132E à 0x13C0) et tableau (0x1566), que
+# R-Type II montre avant le compte à rebours, CONTINUE et son compte à rebours (0x101E, 0x1089), crédit pris (0x10CC),
+# reprise (0x0F45). La partie n'a donc pas de trou. Hors de la partie : démarrage, titre et démo (0x0701 à 0x09AC ; la
+# démo, 0x08B2, pose aussi le chiffre du niveau, d'où cette ligne pour le lieu des sauvegardes), crédits (0x0A47 à
+# 0x0B6F), et tout ce qui suit la fin définitive de la partie (le compte à rebours expiré : retour au titre, 0x077A).
+# Aucune valeur de 0x0BB4 à 0x1566 n'apparaît hors d'une partie. Relevé sur demo, partie, longue, fin_partie,
+# fin_sans_nom et continuer_pris (tests/controls), égaux à MAME.
+partie = 0xE0000:2 dans 0x0BB4-0x1566
+# Le score du joueur 1, en BCD, octet de poids faible en tête : égal au « 1P- » du bandeau sur deux images de MAME
+# (« partie », trames 3 000 et 9 000 : 4 000 et 7 800).
+score = 0xE381C:4 bcd
+# Les vaisseaux du joueur 1, celui en jeu compris : moins 1, ce sont les icônes du bandeau (mêmes images : 4 et 2,
+# soit 3 icônes et 1).
+vies = 0xE381A:1 - 1
+# La borne ralentit (0xE3803 non nul, la réentrée de la trame, le témoin des ralentissements de P8c).
+ralenti = 0xE3803:1
+# L'équipement : niveau de la Force (0 sans, 1 à 3), capsules de Bits prises, laser (valeurs de [entrainement]).
+force = 0xE003E:1
+bits = 0xE0033:1
+laser = 0xE003C:1
+
+[temps]
+# « Sans ralentissements » : le plus petit facteur de l'horloge du V30 sans aucune trame ralentie (0xE3803 non nul à
+# l'entrée de l'interruption de trame), mesuré le 2026-12-11 : x2 en laisse 21 (longue), 20 (aleatoire) et 25 (partie),
+# x3 en laisse 8, 18 et 24 (constructions de niveau, réapparitions), x4 aucune.
+facteur_sans_ralentissements = 4
+
+[equiper]
+# L'équipement instantané (Select + Y, F4), mesuré le 2026-12-11 et vérifié contre MAME par poke (tests/controls/
+# equiper_*.txt) : en pleine partie, les compteurs des capsules suffisent ; le jeu ajoute les cristaux au niveau de
+# Force (0xE003E, 3 au plus) et crée la Force, même détachée, et les Bits. Pendant l'explosion et l'arrivée du vaisseau
+# suivant, le jeu remet tout à zéro : la demande attend que le vaisseau soit en jeu.
+si = 0xE0020:2 = 0x1EE9
+force = 0xE0037:1 = 3
+bits = 0xE0033:1 = 2
+missiles = 0xE0035:1 = 1
+# au moins 2 : une vitesse plus haute, prise aux capsules, n'est pas baissée
+vitesse = 0xE0036:1 >= 2
+# les six lasers des capsules (noms dans [entrainement] : bleu, boules rouges, jaune, hélice ; 8 et 10 sans nom)
+laser = 0xE003C:1 | 0, 2, 4, 6, 8, 10
+# la vitesse du vaisseau (Select + X) : 0 sans capsule, 4 au plus
+vitesse_suivante = 0xE0036:1 | 0, 1, 2, 3, 4
+
+[vitrine]
+# Ce que le menu et le carrousel montrent du jeu (voir la fiche de R-Type). La couleur : le chrome bleuté du logo. Le logo :
+# l'écran titre du deuxième passage, sur fond noir et entier (au premier, à la trame 1000, il se fond dans un fond gris). La
+# scène : la deuxième démonstration, le niveau 2 sous l'eau jusqu'à l'arrivée du boss.
+accent = 0xA9B4F2
+logo = 4000 | 10, 54, 364, 136
+demo = 4076, 1506
+# GAME OVER, au début de la démonstration : la même routine que R-Type (0x10CB2), son compteur en 0xE001E.
+efface = 0xE001E:2 = 0x100, 1
+piece = 0x26
+
+[apercus]
+# Les aperçus des départs, pour le menu (frontal/include/frontal/apercus.h) : la pièce et Départ comme le scénario
+# f2_niveau3 ; l'image prise 300 trames après l'entrée en jeu (avant, le vaisseau ou le décor ne sont souvent pas encore là).
+piece = 1010
+depart = 1100
+apres = 300
+
+[son]
+# Le jukebox (bonus, frontal/src/jukebox.c). Pas de décompilation de R-Type II : la liste est mesurée. Dans le lieu
+# calme (ci-dessous), le rejeu (égal à MAME) a envoyé chacune des commandes 0x01 à 0xFF au verrou du son
+# (--son-commandes), et relevé les notes du YM2151 (registre 0x08) et les écritures du DAC (--journal-son) : 0x01 à
+# 0x0F sont des musiques, 0x47 à 0x50, 0x76 et 0x77 des voix au DAC, le reste des bruitages ; rien au-delà de 0x9D.
+# Les noms viennent des commandes que le jeu envoie lui-même dans les scénarios (--journal-commandes, avec le niveau
+# et la routine du mode) ; les autres sont numérotés. Les bruitages d'une ou deux notes, et les doublons (même son
+# sous deux numéros), sont laissés de côté. Aucun octet de ROM.
+#
+# Le lieu calme : sons de démo coupés, mode arrêt, départ du joueur 2 au VBLANK 500 ; ensuite, aucune note.
+calme_dip = sons_demo=non, mode_arret=oui
+calme_depart2 = 500
+calme_pret = 520
+# « Tout arrêter » : ce que le jeu envoie à chaque mort et au départ ; il coupe la musique (0x21 aussi, 0x22 la fait
+# baisser).
+arret = 0x20
+#
+# genre = commande | nom français | nom anglais
+musique = 0x01 | Départ | Start | 53.03
+musique = 0x02 | Niveau 1 | Stage 1 | 0.00 + 25.49
+musique = 0x09 | Niveau 2 | Stage 2 | 0.00 + 94.31
+musique = 0x0A | Niveau 3 | Stage 3 | 0.99 + 32.63
+musique = 0x08 | Niveau 4 | Stage 4 | 4.06 + 6.92
+musique = 0x03 | Niveau 5 | Stage 5 | 0.00 + 38.49
+musique = 0x0B | Niveau 6 | Stage 6 | 0.00 + 17.14
+musique = 0x04 | Boss | Boss | 1.72 + 38.06
+musique = 0x0E | Records | High scores | 4.39 + 57.67
+musique = 0x06 | Autre musique 1 | Other music 1 | 51.03
+musique = 0x0F | Autre musique 2 | Other music 2 | 128.78
+air = 0x63 | Écran titre | Title screen | 3.99
+air = 0x0C | Boss détruit | Boss destroyed | 9.56
+air = 0x0D | Fin de partie | Game over | 5.92
+air = 0x05 | Continuer | Continue | 10.17
+air = 0x07 | Autre air | Other jingle | 59.39
+bruitage = 0x47 | Voix 1 | Voice 1
+bruitage = 0x48 | Voix 2 | Voice 2
+bruitage = 0x49 | Voix 3 | Voice 3
+bruitage = 0x4A | Voix 4 | Voice 4
+bruitage = 0x4B | Voix 5 | Voice 5
+bruitage = 0x4C | Voix 6 | Voice 6
+bruitage = 0x4D | Voix 7 | Voice 7
+bruitage = 0x4E | Voix 8 | Voice 8
+bruitage = 0x4F | Voix 9 | Voice 9
+bruitage = 0x50 | Voix 10 | Voice 10
+bruitage = 0x76 | Voix 11 | Voice 11
+bruitage = 0x77 | Voix 12 | Voice 12
+bruitage = 0x26 | Crédit | Credit
+bruitage = 0x28 | Vaisseau détruit | Ship destroyed
+bruitage = 0x2C | Son en boucle 1 | Looping sound 1
+bruitage = 0x2D | Son en boucle 2 | Looping sound 2
+bruitage = 0x2A | Son 1 | Sound 1
+bruitage = 0x30 | Son 2 | Sound 2
+bruitage = 0x34 | Son 3 | Sound 3
+bruitage = 0x35 | Son 4 | Sound 4
+bruitage = 0x37 | Son 5 | Sound 5
+bruitage = 0x38 | Son 6 | Sound 6
+bruitage = 0x39 | Son 7 | Sound 7
+bruitage = 0x3B | Son 8 | Sound 8
+bruitage = 0x3D | Son 9 | Sound 9
+bruitage = 0x3F | Son 10 | Sound 10
+bruitage = 0x40 | Son 11 | Sound 11
+bruitage = 0x42 | Son 12 | Sound 12
+bruitage = 0x51 | Son 13 | Sound 13
+bruitage = 0x53 | Son 14 | Sound 14
+bruitage = 0x56 | Son 15 | Sound 15
+bruitage = 0x57 | Son 16 | Sound 16
+bruitage = 0x58 | Son 17 | Sound 17
+bruitage = 0x59 | Son 18 | Sound 18
+bruitage = 0x5A | Son 19 | Sound 19
+bruitage = 0x5B | Son 20 | Sound 20
+bruitage = 0x60 | Son 21 | Sound 21
+bruitage = 0x61 | Son 22 | Sound 22
+bruitage = 0x68 | Son 23 | Sound 23
+bruitage = 0x69 | Son 24 | Sound 24
+bruitage = 0x6A | Son 25 | Sound 25
+bruitage = 0x6C | Son 26 | Sound 26
+bruitage = 0x6D | Son 27 | Sound 27
+bruitage = 0x6F | Son 28 | Sound 28
+bruitage = 0x72 | Son 29 | Sound 29
+bruitage = 0x74 | Son 30 | Sound 30
+bruitage = 0x75 | Son 31 | Sound 31
+bruitage = 0x7B | Son 32 | Sound 32
+bruitage = 0x7C | Son 33 | Sound 33
+bruitage = 0x81 | Son 34 | Sound 34
+bruitage = 0x82 | Son 35 | Sound 35
+bruitage = 0x87 | Son 36 | Sound 36
+bruitage = 0x8E | Son 37 | Sound 37
+bruitage = 0x90 | Son 38 | Sound 38
+bruitage = 0x91 | Son 39 | Sound 39
+bruitage = 0x9D | Son 40 | Sound 40
+
+[succes]
+# Les succès et les statistiques (bonus, frontal/src/succes.c), sur le modèle de R-Type : tout se lit dans la mémoire
+# du jeu (les valeurs d'[infos], niveau et tour de [lieu]), rien n'y est écrit, seulement pendant une partie et après
+# son début ; les succès ne comptent que dans les parties sans marque. Pas de temps, nulle part.
+# Les mesures (rejeu égal à MAME, relevés de la routine du mode 0xE0000 par p5a-z80) : une vie perdue fait passer la
+# routine à 0x0F1D (la dernière aussi, l'écran GAME OVER) ; l'écran CONTINUE est 0x101E ; un niveau franchi change le
+# chiffre du niveau, le 6e fait passer le tour à 1.
+evenement = mort | 0xE0000:2 = 0x0F1D
+evenement = continuation | 0xE0000:2 = 0x101E
+evenement = niveau_franchi | niveau monte
+evenement = niveau_franchi | tour monte
+succes = niveau_1 | niveau passe à 2 et tour = 0 | Niveau 1 franchi | Stage 1 cleared
+succes = niveau_2 | niveau passe à 3 et tour = 0 | Niveau 2 franchi | Stage 2 cleared
+succes = niveau_3 | niveau passe à 4 et tour = 0 | Niveau 3 franchi | Stage 3 cleared
+succes = niveau_4 | niveau passe à 5 et tour = 0 | Niveau 4 franchi | Stage 4 cleared
+succes = niveau_5 | niveau passe à 6 et tour = 0 | Niveau 5 franchi | Stage 5 cleared
+succes = premier_tour | tour passe à 1 | Le premier tour bouclé | First loop cleared
+succes = sans_continuer | tour passe à 1 et sans continuation depuis partie | Sans continuer | No continues
+succes = sans_egratignure | niveau_franchi et sans mort depuis niveau | Sans une égratignure | Without a scratch
+succes = force_max | force passe à 3 | Force au maximum | Full Force
+succes = deux_bits | bits atteint 2 | Deux Bits | Two Bits
+succes = laser_boules | laser passe à 2 | Boules rouges | Red balls
+succes = laser_jaune | laser passe à 4 | Laser jaune | Yellow laser
+succes = laser_helice | laser passe à 6 | Hélice | Helix
+succes = score_100k | score atteint 100000 | 100 000 points | 100,000 points
+succes = score_300k | score atteint 300000 | 300 000 points | 300,000 points
+succes = score_500k | score atteint 500000 | 500 000 points | 500,000 points
+succes = dur_1 | niveau passe à 2 et tour = 0 et dip difficulte = difficile | Niveau 1 en difficile | Stage 1, hard
+statistique = parties | compte partie | Parties commencées | Games started
+statistique = vies_perdues | compte mort | Vies perdues | Lives lost
+statistique = niveaux_franchis | compte niveau_franchi | Niveaux franchis | Stages cleared
+statistique = continuations | compte continuation | Écrans CONTINUE | Continue screens
+statistique = meilleur_niveau | plus grand niveau | Meilleur niveau atteint | Best stage reached
+statistique = meilleur_score | plus grand score | Meilleur score | Best score
+
+[modes]
+# Les modes de jeu (bonus, frontal/src/modes.c), comme ceux de R-Type (sa fiche dit le détail). Une partie dans un
+# mode est marquée (ses records à part, pas de succès).
+#
+# Arcade avec bilan : les crédits mis à la trame « pieces », une pièce toutes les 12 trames, tenue 6 (mesuré :
+# « CREDIT 03 » à l'écran après trois).
+arcade_credits = 1, 2, 3, 5, 9
+pieces = 1000
+#
+# Le lancement : les trames des scénarios f2_* (vérifiés contre MAME) ; la partie commence au VBLANK 1104.
+lancement = 1000 | 1100
+#
+# Boss rush (voir la fiche de R-Type) : chaque niveau joué depuis son début, invulnérable (la valeur tenue 0xE38BD,
+# relâchée au départ), jusque juste avant son boss. L'équipement : le maximum d'après les capsules du script des niveaux
+# (0xD8DE, évènement 0x484C) et la partie « longue » : aucun Bit au niveau 1, un au niveau 2, deux ensuite ;
+# vitesse 2 partout (son choix). Même moteur que R-Type : la Force accrochée en 0xE003F, son côté en 0xE006A et 0xE0074,
+# les vaisseaux du bandeau en 0xD0024 (tuile 0x74, case vide 0xF3).
+preparation = invulnerable=oui
+preparation_fin = 0xE38BD:1 = 0
+preparation_fin = 0xE006A:1 = 0 si 0xE003F:1 = 1
+preparation_fin = 0xE0074:1 = 0 si 0xE003F:1 = 1
+rappel = 0xE003F:1 = 1
+vies_icones = 0xD0024, 4, 0x74, 0xF3
+reposer = laser, missiles, vitesse
+boss = niveau=0xEF34 | force=3,laser=0,missiles=1,vitesse=2 | 7869 | Niveau 1 | Stage 1
+boss = niveau=0xEF38 | force=3,laser=0,bits=1,missiles=1,vitesse=2 | 9971, droite 40, haut 10 | Niveau 2 | Stage 2
+boss = niveau=0xEF3C | force=3,laser=2,bits=2,missiles=1,vitesse=2 | 9734, bas 20 | Niveau 3 | Stage 3
+boss = niveau=0xEF40 | force=3,laser=0,bits=2,missiles=1,vitesse=2 | 6565, gauche 40, bas 20 | Niveau 4 | Stage 4
+boss = niveau=0xEF44 | force=3,laser=6,bits=2,missiles=1,vitesse=2 | 8551 | Niveau 5 | Stage 5
+boss = niveau=0xEF48 | force=3,laser=0,bits=2,missiles=1,vitesse=2 | 8638 | Niveau 6 | Stage 6
+#
+# Second tour direct : la recette « tour » de [entrainement] (vérifiée contre MAME, f2_tour2).
+second_tour = tour=1

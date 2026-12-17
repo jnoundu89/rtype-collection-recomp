@@ -1,0 +1,431 @@
+# Fiche de R-Type pour le frontal d'ArcRecomp (chantier F, FRONTAL.md). Des données seulement : aucun octet de ROM.
+# Elle est compilée dans l'exécutable (ports/sdl/construire.sh). Format : frontal/include/frontal/fiche.h.
+
+[jeu]
+nom = R-Type
+annee = 1987
+editeur = Irem
+
+[boutons]
+# bouton = clé (réglages) | texte français | texte anglais
+bouton1 = tir | Tir (maintenu : tir chargé) | Fire (hold: charged shot)
+bouton2 = force | Force (lancer, rappeler) | Force (launch, recall)
+# Départ met en pause pendant la partie (la routine du mode, 4000:0000, du départ 0x0F03 à la reprise après un
+# continuer 0x11E2 : jeu, morts, réapparitions), mais pas au compte à rebours du CONTINUE (0x124F à 0x136E), où le jeu
+# attend Départ, ni au titre, aux crédits et à la saisie du nom (hors de la partie). Mesuré sur le rejeu du jeu (par
+# p6-lisible et moi) ; Départ en pleine partie ne fait rien au jeu (pas de second joueur qui entre).
+pause_depart = 0x40000:2 dans 0x0F03-0x11FF
+
+[scores]
+# Le tableau des meilleurs scores, en RAM (rtype-decompile, commit 4314951, outils/ghidra/variables_v30.tsv) :
+# meilleur_score en 4000:2F4D (4 octets BCD), puis meilleurs_scores en 4000:2F51 (10 fiches de 11 octets : score BCD
+# sur 4 octets, poids faible en tête, puis 7 lettres ASCII). meilleurs_scores_init (3F00:0C15) les recopie depuis la
+# ROM à la mise sous tension, pendant les tests de la carte : ils sont en place à la première interruption de trame
+# (VBLANK 298). Le frontal remet le tableau gardé au début du VBLANK 300, avant tout affichage du tableau.
+debut = 0x42F4D
+taille = 114
+trame = 300
+
+[entrainement]
+# Ce que l'entraînement pose dans la mémoire du jeu (rtype-decompile, commit 4314951 ; chaque recette vérifiée contre
+# MAME par un scénario : tests/controls/f2_*.txt). La partie commence quand 4000:2F1D passe à 1 (partie_debut) alors
+# que la routine du mode (4000:0000) est celle du départ, 0x0F03 (la démo lève aussi 2F1D, avec 0x0973). Le vaisseau
+# entre en jeu, au départ et à chaque réapparition, quand sa routine (4000:0020) devient 0x2027, hors de la démo
+# (routine du mode mode_demo, 0x0A8B).
+# Au démarrage, le test de la RAM écrit de tout partout : les moments ne comptent qu'à partir du VBLANK 300 (la boucle
+# de fond tourne depuis le 298).
+apres = 300
+debut_partie = 0x42F1D:1 = 1 si 0x40000:2 = 0x0F03
+en_jeu = 0x40020:2 = 0x2027 si 0x40000:2 != 0x0A8B
+# Les points de départ : la table des sections (1000:87FA, 17 entrées de 14 octets, la 17e reboucle sur la première) ;
+# sa distance (mot à +0) est écrite dans la distance de reprise du joueur 1 (4000:2F38) au début de la partie, et
+# depart_niveau construit le niveau ; son niveau est l'octet à +0xC.
+departs = 0x187FA, 16, 14, 0, 0xC, 0x42F38
+# Le drapeau « niveau 1 déjà quitté » du joueur 1 (4000:2F44, levé par musique_niveau_arreter) : baissé, le jeu lance la
+# musique du niveau 1 (0x1F) quel que soit le niveau ; levé, celle du niveau (table 1000:8C02).
+depart_avec = 0x42F44:1 = 1
+# Le tour du joueur 1 (4000:2F42, recopié dans boucle) : la section ajoute 8 au numéro du niveau au second tour.
+choix = tour | partie | 0x42F42:1 | Tour | Loop | 0=premier/first, 1=second/second
+# L'équipement : les compteurs que remplissent les capsules ; le jeu crée lui-même la Force, les Bits et les missiles.
+choix = force | en_jeu | 0x40037:1 | Force | Force | 1, 2, 3
+choix = laser | en_jeu | 0x4003C:1 | Laser | Laser | 0=bleu/blue, 2=jaune/yellow, 6=rouge/red
+choix = bits | en_jeu | 0x40033:1 | Bits | Bits | 1, 2
+choix = missiles | en_jeu | 0x40035:1 | Missiles | Missiles | 1=oui/yes
+choix = vitesse | en_jeu | 0x40036:1 | Vitesse | Speed | 1, 2, 3, 4
+# Vies infinies : les vies du joueur 1 (4000:2F32, un mot) tenues à 3, hors de la démo.
+vies = 0x42F32:2 = 3 si 0x40000:2 != 0x0A8B
+
+[temps]
+# « Sans ralentissements » : le processeur de la borne deux fois plus rapide, le plus petit facteur sans aucune trame
+# ralentie (le témoin 4000:2F18 à 0 à x2 sur les 6 scénarios, 574 ralentissements à x1 sur partie_longue).
+facteur_sans_ralentissements = 2
+
+[equiper]
+# L'équipement instantané (Select + Y, F4), mesuré par p5a-z80 et vérifié contre MAME (tests/controls/equiper_*.txt) :
+# en pleine partie, les compteurs du vaisseau suffisent, le jeu crée la Force et les Bits. Seulement en jeu (la routine
+# du vaisseau, 4000:0020, vaut 0x2027) : pendant l'explosion ou l'arrivée, le jeu remet tout à zéro, la demande attend.
+si = 0x40020:2 = 0x2027
+# les cristaux de Force (le jeu les ajoute au niveau de la Force, 3 au plus), les Bits, les missiles
+force = 0x40037:1 = 3
+bits = 0x40033:1 = 2
+missiles = 0x40035:1 = 1
+# la vitesse au moins 2 (une vitesse 3 ou 4 prise aux capsules est gardée)
+vitesse = 0x40036:1 >= 2
+# le laser : chaque appui suivant de la même vie passe au suivant (0 bleu, 2 jaune, 6 rouge)
+laser = 0x4003C:1 | 0, 2, 6
+# la vitesse du vaisseau (Select + X) : 0 sans capsule, 4 au plus
+vitesse_suivante = 0x40036:1 | 0, 1, 2, 3, 4
+
+[lieu]
+# Où en est la partie, pour nommer une sauvegarde : niveau (4000:2FCD, 0 au titre, 9 à 15 au second tour) et tour
+# (4000:2F2D, boucle).
+niveau = 0x42FCD:1
+tour = 0x42F2D:1
+niveaux_par_tour = 8
+
+[infos]
+# Les valeurs de la partie (lot F4, include/frontal/infos.h), pour les panneaux, les statistiques et les succès.
+# Relevées sur partie_longue (m72ref, égal à MAME), adresses de rtype-decompile (variables_v30.tsv, commit 4314951) ;
+# score et vies vérifiés contre le bandeau de la borne sur 4 images de MAME (trames 10000, 40000, 50500, 66000).
+# Une partie est en cours quand la routine du mode (4000:0000) va du départ (0x0F03) à l'écran PUSH START du
+# continuer (0x136E) : en jeu, morts, réapparitions, compte à rebours. En dessous : démarrage, titre, démo, crédits ;
+# au-dessus : la saisie du nom. Mesuré par p6-lisible (attente, démo, partie, morts, continuer, fin) et sur les 8
+# niveaux et le second tour de partie_longue (toujours 0x10FA). « != 0x0A8B » comptait à tort les écrans d'attente.
+partie = 0x40000:2 dans 0x0F03-0x136E
+# Le score du joueur 1 (score_j1), en BCD, octet de poids faible en tête : égal au « 1P- » affiché.
+score = 0x42F34:4 bcd
+# Les vaisseaux du joueur 1, celui en jeu compris : moins 1, ce sont les icônes du bandeau.
+vies = 0x42F32:1 - 1
+# Le joueur 2, de même (par symétrie, pas encore vérifié à l'écran).
+score_j2 = 0x42F3C:4 bcd
+vies_j2 = 0x42F3A:1 - 1
+# La borne ralentit (4000:2F18 non nul, la réentrée de la trame) : lu au VBLANK, égal à sa valeur à l'entrée de
+# INT 20h sur les 81 702 trames de partie_longue.
+ralenti = 0x42F18:1
+# L'équipement : niveau de la Force (0 sans, 1 à 3), capsules de Bits prises, couleur du laser (0 bleu, 2 jaune,
+# 6 rouge).
+force = 0x4003E:1
+bits = 0x40033:1
+laser = 0x4003C:1
+# Les crédits (BCD), la difficulté (0 à 3, monte avec la Force et au second tour), le joueur en jeu (0 : joueur 1).
+credits = 0x42F06:1 bcd
+difficulte = 0x42F2E:1
+joueur = 0x42F20:1
+
+[vitrine]
+# Ce que le menu et le carrousel montrent du jeu (frontal/include/frontal/vitrine.h), trames comptées depuis la mise sous
+# tension, interrupteurs au repos. La couleur : le turquoise du logo. Le logo : l'écran titre à la trame 500. La scène : la
+# deuxième démonstration, le ver du niveau 2. Les bruitages du menu : lettre changée, lettre validée, Force accrochée.
+accent = 0x2ED9C3
+logo = 500 | 20, 80, 343, 70
+demo = 3460, 1945
+# GAME OVER, que la borne écrit au début de sa démonstration : mode_demo (0x00E8B) ne l'écrit que pendant les 0x90 premières trames
+# de son compteur (4000:001E) ; mis au-delà, une fois.
+efface = 0x4001E:2 = 0x100, 1
+sons = 0x40, 0x41, 0x36
+piece = 0x63
+
+[apercus]
+# Les aperçus des départs, pour le menu (frontal/include/frontal/apercus.h) : la pièce et Départ aux trames du scénario
+# f2_depart_niveau3 ; l'image prise 120 trames après l'entrée en jeu.
+piece = 2700
+depart = 2760
+apres = 120
+
+[son]
+# Le jukebox et le test du son (lot F4, frontal/src/jukebox.c). Les commandes du pilote son du Z80 et ce qu'elles
+# jouent viennent de la décompilation (rtype-decompile, commit 4314951, son/commandes_son.tsv et son/SON.md : chaque
+# commande jouée seule dans MAME et mesurée) ; les noms affichés sont les nôtres. Aucun octet de ROM.
+#
+# Le lieu calme : la borne redémarre avec ces interrupteurs (clé = choix, ceux de la machine), le départ du joueur 2
+# est appuyé au VBLANK calme_depart2 pendant 3 trames (le « mode arrêt » fige l'attente), et le jukebox joue à partir
+# du VBLANK calme_pret. Mesuré avec m72ref : après le démarrage (VBLANK 301), plus aucune commande n'arrive au Z80
+# jusqu'au VBLANK 9 000 ; sans le mode arrêt, l'attente envoie encore « tout arrêter » à chaque changement d'écran.
+calme_dip = sons_demo=non, mode_arret=oui
+calme_depart2 = 400
+calme_pret = 420
+# « Tout arrêter » : coupe toutes les pistes et le YM2151.
+arret = 0x00
+#
+# genre = commande | nom français | nom anglais
+#   musique : un morceau qui boucle ; commande + 1 l'arrête, commande + 2 le fait baisser en 7,5 s environ
+#   air : un morceau court, sans boucle (« piste N » : une seule des quatre pistes de la fin du jeu)
+#   bruitage, bip : joués une fois
+musique = 0x25 | Écran titre | Title screen | 0.00 + 4.10
+musique = 0x1F | Niveau 1 | Stage 1 | 16.41 + 36.91
+musique = 0x01 | Niveau 1 (relancé) | Stage 1 (restarted) | 0.00 + 36.91
+musique = 0x04 | Niveau 2 | Stage 2 | 0.00 + 33.83
+musique = 0x07 | Niveau 3 | Stage 3 | 0.00 + 49.21
+musique = 0x0A | Niveau 4 | Stage 4 | 0.00 + 24.61
+musique = 0x10 | Niveau 5 | Stage 5 | 0.00 + 18.45
+musique = 0x0D | Niveau 6 | Stage 6 | 0.00 + 43.06
+musique = 0x13 | Niveau 7 | Stage 7 | 0.00 + 49.21
+musique = 0x16 | Niveau 8 | Stage 8 | 0.00 + 4.74
+musique = 0x19 | Boss | Boss | 4.81 + 12.82
+musique = 0x28 | Tableau des scores | High score entry | 0.00 + 38.06
+air = 0x1C | Boss détruit | Boss destroyed | 8.13
+air = 0x22 | Fin de partie | Game over | 5.48
+air = 0x2B | Fin du jeu | Ending | 39.15
+air = 0x4C | Fin du jeu, piste 1 | Ending, track 1 | 39.16
+air = 0x4D | Fin du jeu, piste 2 | Ending, track 2 | 38.83
+air = 0x4E | Fin du jeu, piste 3 | Ending, track 3 | 38.98
+air = 0x4F | Fin du jeu, piste 4 | Ending, track 4 | 38.98
+bruitage = 0x30 | Tir | Shot
+bruitage = 0x32 | Charge du tir (boucle) | Beam charging (loop)
+bruitage = 0x31 | Tir chargé | Charged shot
+bruitage = 0x34 | Missile | Missile
+bruitage = 0x3B | Laser bleu | Blue laser
+bruitage = 0x3C | Laser jaune | Yellow laser
+bruitage = 0x3D | Laser rouge | Red laser
+bruitage = 0x3F | Laser rouge, autre | Red laser, other
+bruitage = 0x36 | Force accrochée | Force attached
+bruitage = 0x37 | Force lancée | Force launched
+bruitage = 0x3A | Bonus ramassé | Power-up collected
+bruitage = 0x38 | Vie en plus | Extra life
+bruitage = 0x35 | Vaisseau détruit | Ship destroyed
+bruitage = 0x63 | Crédit | Credit
+bruitage = 0x50 | Explosion 1 | Explosion 1
+bruitage = 0x51 | Explosion 2 | Explosion 2
+bruitage = 0x52 | Explosion 3 | Explosion 3
+bruitage = 0x53 | Explosion 4 | Explosion 4
+bruitage = 0x54 | Explosion, niveau 2 | Explosion, stage 2
+bruitage = 0x56 | Impact | Hit
+bruitage = 0x57 | Impact organique | Organic hit
+bruitage = 0x5E | Bloc du décor cassé | Wall block broken
+bruitage = 0x5D | Tir ennemi | Enemy shot
+bruitage = 0x59 | Tir ennemi, autre | Enemy shot, other
+bruitage = 0x5F | Créature, niveau 2 | Creature, stage 2
+bruitage = 0x5A | Cuirassé, niveau 3 | Battleship, stage 3
+bruitage = 0x61 | Jet de flamme | Flame jet
+bruitage = 0x62 | Cri du boss 1 | Stage 1 boss cry
+bruitage = 0x64 | Lancer d'un boss | Boss throw
+bruitage = 0x65 | Boss 7, tourelles | Stage 7 boss, turrets
+bruitage = 0x66 | Boss 7, objet lancé | Boss 7, projectile
+bruitage = 0x67 | Boss 7, corps | Stage 7 boss, body
+bruitage = 0x68 | Coupoles | Domes
+bruitage = 0x55 | Score de fin de niveau | Stage clear score
+bruitage = 0x40 | Lettre changée | Letter changed
+bruitage = 0x41 | Lettre validée | Letter entered
+# (0x69 et 0x6A : seulement dans le mode test du jeu)
+bruitage = 0x69 | Jet de flamme fort | Loud flame jet
+bruitage = 0x6A | Lancer de boss fort | Loud boss throw
+bip = 0x70 | Continuer : 9 | Continue: 9
+bip = 0x71 | Continuer : 8 | Continue: 8
+bip = 0x72 | Continuer : 7 | Continue: 7
+bip = 0x73 | Continuer : 6 | Continue: 6
+bip = 0x74 | Continuer : 5 | Continue: 5
+bip = 0x75 | Continuer : 4 | Continue: 4
+bip = 0x76 | Continuer : 3 | Continue: 3
+bip = 0x77 | Continuer : 2 | Continue: 2
+bip = 0x78 | Continuer : 1 | Continue: 1
+bip = 0x79 | Continuer : 0 | Continue: 0
+
+[succes]
+# Les succès et les statistiques (lot F4, frontal/src/succes.c), validés par l'utilisateur le 2026-12-11. Tout se lit
+# dans la mémoire du jeu, jamais rien n'y est écrit : les valeurs d'[infos] (et niveau, tour de [lieu]), lues
+# seulement pendant une partie, hors de la démo. Ils ne comptent que dans les parties normales (sans marque : ni
+# entraînement, ni mode, ni interrupteur qui change le jeu). Pas de temps, nulle part.
+#
+# Les évènements : « evenement = nom | déclencheur » (plusieurs lignes du même nom : l'un ou l'autre).
+#   clé passe à V        la valeur d'[infos] devient V
+#   clé monte, clé baisse  la valeur grandit, diminue
+#   ADRESSE:TAILLE = V   un moment, comme ceux de [entrainement] (la valeur y arrive)
+# Les mesures (m72ref, égal à MAME) : à chaque vie perdue, la routine du mode (4000:0000) passe à mort_attente
+# (0x11BB), la dernière comprise ; « vies » ne convient pas, car un continuer la remonte à 4 puis la baisse à 3. Le
+# compte à rebours de l'écran CONTINUE est la routine 0x132A (continuation_attendre), « PUSH START » 0x136E ; un
+# niveau franchi change le numéro du niveau à la volée (la routine du jeu reste 0x10FA), le niveau 8 fait passer le
+# tour à 1.
+evenement = mort | 0x40000:2 = 0x11BB
+evenement = continuation | 0x40000:2 = 0x132A
+evenement = niveau_franchi | niveau monte
+evenement = niveau_franchi | tour monte
+#
+# Les succès : « succes = clé | déclencheur [et condition...] | nom français | nom anglais ».
+#   déclencheur : un évènement, « clé passe à V », ou « clé atteint V » (V ou plus, la première fois)
+#   conditions : « clé = V », « sans ÉVÈNEMENT depuis partie » (ou « depuis niveau »), « dip CLÉ = CHOIX »
+succes = niveau_1 | niveau passe à 2 et tour = 0 | Niveau 1 franchi | Stage 1 cleared
+succes = niveau_2 | niveau passe à 3 et tour = 0 | Niveau 2 franchi | Stage 2 cleared
+succes = niveau_3 | niveau passe à 4 et tour = 0 | Niveau 3 franchi | Stage 3 cleared
+succes = niveau_4 | niveau passe à 5 et tour = 0 | Niveau 4 franchi | Stage 4 cleared
+succes = niveau_5 | niveau passe à 6 et tour = 0 | Niveau 5 franchi | Stage 5 cleared
+succes = niveau_6 | niveau passe à 7 et tour = 0 | Niveau 6 franchi | Stage 6 cleared
+succes = niveau_7 | niveau passe à 8 et tour = 0 | Niveau 7 franchi | Stage 7 cleared
+succes = premier_tour | tour passe à 1 | Le premier tour bouclé | First loop cleared
+succes = sans_continuer | tour passe à 1 et sans continuation depuis partie | Sans continuer | No continues
+succes = sans_egratignure | niveau_franchi et sans mort depuis niveau | Sans une égratignure | Without a scratch
+succes = force_max | force passe à 3 | Force au maximum | Full Force
+succes = deux_bits | bits atteint 2 | Deux Bits | Two Bits
+succes = laser_rouge | laser passe à 6 | Laser rouge | Red laser
+succes = laser_jaune | laser passe à 2 | Laser jaune | Yellow laser
+succes = score_100k | score atteint 100000 | 100 000 points | 100,000 points
+succes = score_300k | score atteint 300000 | 300 000 points | 300,000 points
+succes = score_500k | score atteint 500000 | 500 000 points | 500,000 points
+succes = dur_1 | niveau passe à 2 et tour = 0 et dip difficulte = difficile | Niveau 1 en difficile | Stage 1, hard
+#
+# Les statistiques, sans aucun temps : « statistique = clé | compte ÉVÈNEMENT » ou « | plus grand CLÉ ».
+# « partie » est le début d'une partie ([entrainement], debut_partie).
+statistique = parties | compte partie | Parties commencées | Games started
+statistique = vies_perdues | compte mort | Vies perdues | Lives lost
+statistique = niveaux_franchis | compte niveau_franchi | Niveaux franchis | Stages cleared
+statistique = continuations | compte continuation | Écrans CONTINUE | Continue screens
+statistique = meilleur_niveau | plus grand niveau | Meilleur niveau atteint | Best stage reached
+statistique = meilleur_score | plus grand score | Meilleur score | Best score
+
+[modes]
+# Les modes de jeu (bonus, frontal/src/modes.c), choisis par l'utilisateur les 2026-12-11 et 2026-12-14. Une partie
+# dans un mode est marquée (ses records à part, pas de succès). Rien n'est écrit dans la mémoire en dehors des
+# recettes de [entrainement] : le frontal met les pièces et appuie sur Départ comme un joueur.
+#
+# Arcade avec bilan : la borne remise sous tension, les crédits choisis mis à la trame « pieces » (une pièce toutes
+# les 12 trames, tenue 6 : mesuré, les 9 sont comptées en 0x42F06), puis la pièce ne répond plus. À la fin de la
+# partie (retour à l'attente), un bilan : score, vies perdues, le plus loin atteint, écrans CONTINUE. Pas de temps.
+arcade_credits = 1, 2, 3, 5, 9
+pieces = 700
+#
+# Le lancement du second tour et du calcul des départs de boss : une pièce (6 trames), Départ à la seconde (6 trames). Ce
+# sont les trames des scénarios f2_* de l'entraînement (vérifiés contre MAME) : la partie commence au VBLANK 2763.
+lancement = 2700 | 2760
+#
+# Boss rush (frontal/include/frontal/boss.h) : chaque boss repart d'un état pris juste avant lui, son niveau joué depuis
+# le début (la musique du niveau est donc où elle serait), avec l'équipement maximum que ses capsules et celles d'avant
+# permettent (rtype-decompile, script des niveaux : un seul Bit offert jusqu'au niveau 3, deux autres au niveau 4), et
+# la vitesse 2 partout (son choix du 2026-12-16). Le VBLANK et le geste : le vaisseau en lieu sûr, mesuré sans
+# invulnérabilité ni aucun appui (survie en trames : 900 ou plus, 210, 299, 300, 354, 227, 841, 156) ; la musique du
+# boss arrive de 90 à 275 trames après.
+# boss = recette du niveau | équipement | VBLANK[, geste N] | nom français | nom anglais
+preparation_dip = invulnerable=oui
+# les vaisseaux en réserve du bandeau (bandeau_dessiner, 0xF07B : plan A, tuile 0x6A ; 0x19, une case vide)
+vies_icones = 0xD0024, 4, 0x6A, 0x19
+reposer = laser, missiles, vitesse
+# la Force accrochée (4000:003F, force_accrochee), comme un joueur l'a en arrivant au boss
+rappel = 0x4003F:1 = 1
+# et devant le vaisseau, pas derrière (force_etat_accrochee : +0x0A et +0x14 de son objet, 4000:0060)
+preparation_fin = 0x4006A:1 = 0 si 0x4003F:1 = 1
+preparation_fin = 0x40074:1 = 0 si 0x4003F:1 = 1
+boss = depart=1 | force=3,laser=6,bits=1,missiles=1,vitesse=2 | 9665 | Niveau 1 | Stage 1
+boss = depart=5 | force=3,laser=2,bits=1,missiles=1,vitesse=2 | 7878 | Niveau 2 | Stage 2
+boss = depart=7 | force=3,laser=6,bits=1,missiles=1,vitesse=2 | 7909, droite 40, haut 25 | Niveau 3 : le cuirassé | Stage 3: the battleship
+boss = depart=8 | force=3,laser=6,bits=2,missiles=1,vitesse=2 | 7989 | Niveau 4 | Stage 4
+boss = depart=10 | force=3,laser=2,bits=2,missiles=1,vitesse=2 | 8242 | Niveau 5 | Stage 5
+boss = depart=12 | force=3,laser=0,bits=2,missiles=1,vitesse=2 | 8029, gauche 40, bas 20 | Niveau 6 | Stage 6
+boss = depart=14 | force=3,laser=6,bits=2,missiles=1,vitesse=2 | 8081 | Niveau 7 | Stage 7
+boss = depart=16 | force=3,laser=6,bits=2,missiles=1,vitesse=2 | 5629 | Niveau 8 | Stage 8
+#
+# Second tour direct : la recette « tour » de [entrainement] (vérifiée contre MAME, f2_depart_tour2), depuis le même
+# lancement.
+second_tour = tour=1
+
+[galerie]
+# La galerie (frontal/include/frontal/galerie.h) : les types d'évènements des niveaux (rtype-decompile, monstres/MONSTRES.md)
+# qui sont des ennemis. Les noms d'objets sont ceux des routines (rtype/symbols.txt) ; les balles, les éclats et les
+# morts en sont retirés : un ennemi est vaincu quand il disparaît et que le score monte. Les noms des boss sont ceux du
+# jeu ; les autres décrivent ce qu'on voit, leurs noms d'origine ne sont pas dans la ROM. Les nombres (coups, points)
+# sont ceux du programme.
+# ennemi = clé | niveaux | débuts de noms d'objets | nom français | nom anglais | image
+ennemi = capsule | 1 2 3 4 5 6 7 8 | capsule_porte_bonus, -capsule_porte_bonus_bonus, -capsule_porte_bonus_eclater | Capsule porte-bonus | Item carrier | 0
+fr = capsule | Elle vole, se pose, puis marche au sol et fait demi-tour devant les murs. Un tir suffit : elle laisse un bonus (Force, laser, Bit, missiles ou vitesse).
+en = capsule | It flies, lands, then walks along the ground and turns back at walls. One shot is enough: it leaves an item (Force, laser, Bit, missiles or speed).
+ennemi = volants | 1 4 7 | vague_volants_volant | Vague de volants | Flyer wave | 0
+fr = volants | Ils arrivent en file sur une même trajectoire, en tirant. Un tir suffit, 200 points chacun. Place-toi dans l'axe de la file : un tir chargé en traverse plusieurs.
+en = volants | They come in a line along one path, firing. One shot is enough, 200 points each. Line up with them: a charged shot goes through several.
+ennemi = canon | 1 4 5 7 | canon_fixe | Canon fixe | Wall cannon | 0
+fr = canon | Accroché au décor, il monte et descend pour se mettre à ta hauteur. Coincé, il hésite entre les deux sens.
+en = canon | Fixed to the scenery, it moves up and down to reach your height. When stuck, it dithers between both directions.
+ennemi = robot_marcheur | 1 3 4 6 7 | robot_marcheur | Robot marcheur | Walking robot | 0
+fr = robot_marcheur | Il marche en tirant, saute par-dessus les trous et s'arrête devant les murs. Un tir suffit.
+en = robot_marcheur | It walks and fires, jumps over gaps and stops at walls. One shot is enough.
+ennemi = tourelle | 1 | tourelle_plafond | Tourelle de plafond | Ceiling turret | 0
+fr = tourelle | Elle revise ton vaisseau seize trames après seize trames, et tire. Elle ne bouge pas : approche par en dessous, entre deux visées.
+en = tourelle | It aims at your ship again every sixteen frames, and fires. It never moves: come from below, between two aims.
+ennemi = robot_orange | 1 | robot_orange, -robot_orange_balle, -robot_orange_mort | Robot orange | Orange robot | 0
+fr = robot_orange | Il se pose, monte la garde, saute et lâche des rafales de quatre balles qui finissent par te chercher. Il encaisse plusieurs coups.
+en = robot_orange | It lands, stands guard, jumps and fires bursts of four bullets that end up homing on you. It takes several hits.
+ennemi = disques | 1 | disques_muraux_disque | Disques de la paroi | Wall discs | 90
+fr = disques | Un arc de disques dans la paroi de la base. Ils ne tirent qu'une fois que tu les as dépassés, dans le sens où chacun pointe : détruis-les avant de passer.
+en = disques | An arc of discs set in the base's wall. They only fire once you are past them, each the way it points: destroy them before you go by.
+ennemi = rampant | 1 4 7 | rampant_bleu, -rampant_bleu_balle | Rampant bleu | Blue crawler | 0
+fr = rampant | Il rampe au sol, se dresse et lance des balles qui rebondissent. Plusieurs coups.
+en = rampant | It crawls along the ground, rears up and throws bouncing bullets. Several hits.
+ennemi = chasseur | 1 3 4 7 | chasseur_rouge | Chasseur rouge | Red fighter | 0
+fr = chasseur | Il traverse l'écran sur une trajectoire écrite d'avance, en tirant. Un seul coup, 200 points. Il repart si tu le laisses.
+en = chasseur | It crosses the screen along a set path, firing. One hit, 200 points. It leaves if you let it.
+ennemi = rayon | 1 7 | creature_au_rayon, -creature_au_rayon_rayon, -creature_au_rayon_eclair, -creature_au_rayon_mourir | Créature au rayon | Beam creature | 0
+fr = rayon | Elle se place devant toi, attend que tu sois à sa hauteur, puis crache un rayon en spirale que rien n'arrête. 500 points. Elle revient pendant le combat du niveau 7.
+en = rayon | It settles in front of you, waits until you are level with it, then spits a spiral beam that nothing stops. 500 points. It comes back during the stage 7 fight.
+ennemi = creature_sol | 2 | creature_du_sol_, -creature_du_sol_2 | Créature du sol | Ground creature | 0
+fr = creature_sol | Cachée dans la chair du niveau, tournée vers toi, elle bondit d'un coup. Dix coups l'arrêtent, et chaque coup la retient un instant.
+en = creature_sol | Hidden in the flesh of the stage, facing you, it suddenly leaps out. Ten hits stop it, and each hit holds it back for a moment.
+ennemi = creature_verte | 2 | creature_verte_vol, creature_verte_fonce | Créature verte | Green creature | 0
+fr = creature_verte | En groupe, elles errent au hasard, puis se tournent vers toi et foncent. Un tir suffit : ne les laisse pas t'entourer.
+en = creature_verte | In groups, they drift at random, then turn to you and charge. One shot is enough: do not let them surround you.
+ennemi = nid | 2 | creature_du_sol_2_etape | Nid rouge | Red nest | 0
+fr = nid | Il sort de la paroi et lâche de petites créatures (500 points chacune). Quarante coups pour 700 points. Les petites, touchées, tombent puis repartent.
+en = nid | It comes out of the wall and releases small creatures (500 points each). Forty hits for 700 points. The small ones, when hit, fall and set off again.
+ennemi = serpent | 2 | serpent_segments, -serpent_segments_spore, -serpent_segments_mort, -serpent_segments_carcasse, -serpent_segments_generateur | Serpent à segments | Segmented serpent | ecran
+fr = serpent | Il tourne autour du boss du niveau 2. La tête, le cou et la queue sont invulnérables ; chaque anneau vaut 200 points et laisse une carcasse qui continue d'avancer. Il meurt avec Gomander.
+en = serpent | It circles around the stage 2 boss. Head, neck and tail cannot be hurt; each ring is worth 200 points and leaves a husk that keeps moving. It dies with Gomander.
+ennemi = fileuse | 4 | fileuse_de_chaines | Fileuse de chaînes | Chain weaver | 0
+fr = fileuse | Elle laisse derrière elle une chaîne de billes qui devient du décor : tu t'y écrases, mais tes tirs la cassent. Arrête la fileuse tôt pour garder un passage.
+en = fileuse | It leaves a chain of balls behind that becomes scenery: you crash into it, but your shots break it. Stop the weaver early to keep a way through.
+ennemi = pince | 4 | pince_rouge, -pince_rouge_mort | Pince rouge | Red claw | 0
+fr = pince | Elle suit les contours du décor et s'arrête à intervalles. Un tir suffit, pendant qu'elle est à l'arrêt.
+en = pince | It follows the edges of the scenery and stops now and then. One shot is enough, while it stands still.
+ennemi = ver | 5 | ver_a_cornes, -ver_a_cornes_mort, -ver_a_cornes_exploser, -ver_a_cornes_disparaitre, -ver_a_cornes_generateur | Ver à cornes | Horned worm | ecran
+fr = ver | Sa tête commande la vitesse des autres segments. Six coups par segment ; coupé, il continue, et les morceaux détachés filent droit jusqu'à sortir de l'écran.
+en = ver | Its head sets the speed of the other segments. Six hits per segment; once cut it goes on, and the loose pieces fly straight until they leave the screen.
+ennemi = tireur | 5 7 | tireur_laser | Tireur laser | Laser gunner | 0
+fr = tireur | Il avance tout droit et tire un laser rouge devant lui. Un seul coup : prends-le de côté.
+en = tireur | It flies straight ahead and fires a red laser. One hit: take it from the side.
+ennemi = colonne | 5 | creature_colonne | Créature des colonnes | Column creature | 0
+fr = colonne | Elle sort des colonnes et vient droit sur toi en tirant. Un seul coup, 300 points.
+en = colonne | It comes out of the columns, straight at you, firing. One hit, 300 points.
+ennemi = blindee | 5 | creature_blindee | Créature blindée | Armoured creature | 0
+fr = blindee | Elle avance sans jamais dévier et tire à cinq hauteurs, l'une après l'autre. Trente coups, 800 points. Les tirs sont plus rapprochés en difficulté haute.
+en = blindee | It moves on without ever turning and fires at five heights, one after the other. Thirty hits, 800 points. Shots come faster on higher difficulty.
+ennemi = conteneur | 6 | conteneur_jaune | Conteneur jaune | Yellow container | 0
+fr = conteneur | Il suit les couloirs et change de sens quand il bute. Dix coups en viennent à bout : choisis tes couloirs plutôt que de tout détruire.
+en = conteneur | It follows the corridors and changes direction when blocked. Ten hits are enough: choose your corridors rather than destroying everything.
+ennemi = grappe | 6 | grappe_a_pinces, -grappe_a_pinces_boulette | Grappe à pinces | Claw cluster | 0
+fr = grappe | Accrochée au décor, elle vise ton vaisseau et lance des boulettes. Plusieurs coups, 300 points.
+en = grappe | Clinging to the scenery, it aims at your ship and throws pellets. Several hits, 300 points.
+ennemi = volant_orange | 7 | volant_orange | Volant orange | Orange flyer | 0
+fr = volant_orange | Il vole entre les débris et tourne avant de toucher le décor, en tirant. Un seul coup.
+en = volant_orange | It flies between the wreckage and turns before it hits the scenery, firing. One hit.
+ennemi = machine | 7 | grande_machine_rouge | Grande machine rouge | Great red machine | 0
+fr = machine | Une seule au milieu du niveau 7. Elle arrive par derrière et avance tant que la voie est libre. Deux cents dégâts, 1500 points.
+en = machine | Only one, in the middle of stage 7. It comes from behind and moves on as long as the way is clear. Two hundred damage, 1500 points.
+ennemi = bille | 8 | cellule_rose_bille | Bille cyan | Cyan ball | 0
+fr = bille | Les cellules roses des parois sont indestructibles, et chacune lance une bille vers toi à intervalles réguliers. Un tir casse la bille, 200 points.
+en = bille | The pink cells in the walls cannot be destroyed, and each throws a ball at you at regular intervals. One shot breaks the ball, 200 points.
+boss = dobkeratops | 1 | boss_niveau_1, -boss_niveau_1_projectile, -boss_niveau_1_eclat, -boss_niveau_1_mort, -boss_niveau_1_fin | Dobkeratops | Dobkeratops | plans @ 10400
+mort = dobkeratops | boss_niveau_1_mort
+fr = dobkeratops | Sa queue compte dix-huit segments, et le dernier tire. Son seul point faible est la créature de son ventre. Le combat s'arrête seul au bout de 75 secondes.
+en = dobkeratops | Its tail has eighteen segments, and the last one fires. Its only weak spot is the creature in its belly. The fight ends by itself after 75 seconds.
+boss = gomander | 2 | boss_niveau_2, -boss_niveau_2_mort, -boss_niveau_2_fin, -boss_niveau_2_explosions | Gomander | Gomander | plan a @ 8600
+mort = gomander | boss_niveau_2_mort
+fr = gomander | Son cœur n'est vulnérable que quelques instants, quand il s'ouvre ; touché, il se referme plus vite. 8000 points. Au bout de 108 secondes, le niveau continue sans victoire.
+en = gomander | Its heart can only be hurt for a few moments, when it opens; once hit, it closes faster. 8000 points. After 108 seconds the stage goes on without a victory.
+boss = cuirasse | 3 | cuirasse_, -cuirasse_eclat, -cuirasse_geant_eclat, -cuirasse_geant_balle, -cuirasse_obus, -cuirasse_geant_victoire | Le cuirassé | The battleship | plan b @ 6500
+mort = cuirasse | cuirasse_geant_victoire
+fr = cuirasse | Le niveau entier est son corps. Quinze plaques de coque (douze coups, 600 points chacune), des canons, des tuyères ; puis le cœur, qui s'ouvre et se referme : 10 000 points.
+en = cuirasse | The whole stage is its body. Fifteen hull plates (twelve hits, 600 points each), cannons, engines; then the core, which opens and closes: 10,000 points.
+boss = compiler | 4 | boss_niveau_4, -boss_niveau_4_spore, -boss_niveau_4_fin, -boss_niveau_4_explosions | Compiler | Compiler | ecran @ 8500
+mort = compiler | boss_niveau_4_fin
+fr = compiler | Trois nacelles qui s'assemblent et se séparent, chacune sur son trajet. Détruis-les une par une : 5000 points chacune.
+en = compiler | Three pods that join and split, each on its own path. Destroy them one by one: 5000 points each.
+boss = bellmite | 5 | boss_niveau_5, -boss_niveau_5_fin, -boss_niveau_5_crepitements | Bellmite | Bellmite | ecran
+mort = bellmite | boss_niveau_5_crepitements
+fr = bellmite | Un noyau couvert de cellules, qu'il te lance une à une en commençant par la plus proche. Il n'est vulnérable que lorsqu'il en reste moins de douze : quarante dégâts. Au bout d'une minute, il s'enfuit.
+en = bellmite | A core covered with cells, which it throws at you one by one, the closest first. It can only be hurt when fewer than twelve are left: forty damage. After a minute, it flees.
+boss = dops | 6 | boss_niveau_6_vagues | Dops Rush | Dops Rush | scene @ 8900
+mort = dops | boss_niveau_6_fin
+fr = dops | Pas de point faible : des conteneurs arrivent sans relâche pendant 37 secondes. Il n'y a qu'à tenir jusqu'à la fin.
+en = dops | No weak spot: containers keep coming for 37 seconds. All you can do is hold out until the end.
+boss = bronco | 7 | boss_niveau_7_corps, -boss_niveau_7_corps_exploser | Bronco | Bronco | 0 @ 8690
+mort = bronco | boss_niveau_7_corps_exploser
+fr = bronco | Des débris tombent de cinq coupoles invulnérables. Le corps ne peut être touché qu'après 23 secondes, et seulement quand il bouge : 85 dégâts, 10 000 points. Sinon, le combat finit tout seul.
+en = bronco | Wreckage falls from five domes that cannot be hurt. The body can only be hit after 23 seconds, and only while it moves: 85 damage, 10,000 points. Otherwise the fight ends by itself.
+boss = bydo | 8 | boss_niveau_8_bloc_anime | Bydo | Bydo | plan b @ 7000
+mort = bydo | boss_niveau_8_explosions
+fr = bydo | Tes tirs ne font que des étincelles. C'est la Force qui le blesse : loge-la contre son cœur et tiens 23 secondes de contact.
+en = bydo | Your shots only make sparks. The Force is what hurts it: lodge it against its heart and hold contact for 23 seconds.

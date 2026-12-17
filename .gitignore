@@ -1,0 +1,11 @@
+# Never commit ROMs, or anything made from them
+*.zip
+*.7z
+*.bin
+rom/
+roms/
+build/
+dist/
+# Downloaded by the build
+*.ttf
+__pycache__/

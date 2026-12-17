@@ -1,0 +1,265 @@
+# Fiche de R-Type Leo pour le frontal d'ArcRecomp (L7). Des données seulement : aucun octet de ROM. Compilée dans
+# l'exécutable (ports/sdl/construire.sh). Format : frontal/include/frontal/fiche.h. Adresses du bus du V33 (la RAM est en
+# 0xE0000). R-Type Leo n'a pas de décompilation : chaque adresse a été relevée le 2026-12-16 dans notre rejeu, égal à MAME
+# (--vidages, --memoire, --ecritures), sur demo, partie, et une partie à deux de 76 000 trames qui finit le jeu ; chaque
+# recette est vérifiée contre MAME par un scénario (tests/controls/f2_*.txt, tools/comparer_f2.sh).
+
+[jeu]
+nom = R-Type Leo
+annee = 1992
+editeur = Irem
+
+[boutons]
+# bouton = clé (réglages) | texte français | texte anglais
+# Leo n'a ni Force ni tir chargé (bouton 1 tenu 300 trames : un seul coup, mesuré) ; le bouton 2 lance les deux satellites, qui
+# cherchent les ennemis tant que la jauge du bandeau n'est pas vide. La clé « force » garde le réglage des autres R-Type.
+bouton1 = tir | Tir | Fire
+bouton2 = force | Satellites (les lancer) | Bits (launch)
+# Départ met en pause quand le joueur est en jeu. 0xE229E : un bit par joueur en jeu ; 0xE21D4 : 4 en jeu, 6 pendant CONTINUE,
+# GAME OVER et la saisie du nom (où le jeu a besoin de Départ), 8 au titre ; 0xE21D8 : 2 dans la démonstration. Les deux
+# joueurs jouent ensemble : Départ du joueur qui n'est pas en jeu va au jeu (il entre dans la partie, ou continue).
+pause_depart = 0xE229E:1 & 1 = 1 si 0xE21D4:1 = 4 et 0xE21D8:1 = 0
+pause_depart2 = 0xE229E:1 & 2 = 2 si 0xE21D4:1 = 4 et 0xE21D8:1 = 0
+
+[scores]
+# Le tableau « BEST PILOTS » : sept fiches de 8 octets en 0xE221E (score sur 3 octets en BCD, sans le dernier zéro, puis cinq
+# lettres), et le meilleur score affiché en 0xE2256. Le jeu les recopie depuis la ROM avant le VBLANK 420.
+debut = 0xE221E
+taille = 59
+trame = 425
+
+[lieu]
+# La zone : 0 à 5 (« AREA 1 » à « FINAL AREA »), 6 après la dernière. Pas de second tour : le jeu revient au titre.
+niveau = 0xE21D7:1 + 1
+
+[infos]
+# Une partie est en cours : 0xE21D4 vaut 4 (en jeu) ou 6 (CONTINUE, GAME OVER, saisie du nom, entrée dans une zone), hors de la
+# démonstration (0xE21D8 à 2).
+partie = 0xE21D4:1 dans 4-6 si 0xE21D8:1 = 0
+# Le score du joueur 1, en BCD sur 3 octets, sans le dernier zéro du bandeau (neuf images de « partie »).
+score = 0xE2259:3 bcd x10
+# Les vaisseaux du joueur 1, celui en jeu compris : moins 1, ce sont les icônes du bandeau (quatre images).
+vies = 0xE229A:1 - 1
+# L'équipement du vaisseau (voir [entrainement]).
+satellites = 0xE283C:1
+laser = 0xE2842:1
+puissance = 0xE2828:1
+
+[entrainement]
+# Avant le VBLANK 420, les tests de la carte écrivent de tout dans la RAM.
+apres = 420
+# La partie commence : 0xE229D passe à 9 quand Départ est pris (245 trames avant la construction de la zone).
+debut_partie = 0xE229D:1 = 9
+# La routine du vaisseau du joueur 1 (0xE27F0) : 0x0BCD quand il prend la main, au départ et à chaque réapparition
+# (clignotant, invulnérable), 0x0C0F ensuite, 0x0CB8 quand il explose. Passer à la zone suivante avec les satellites ne
+# compte pas (0xE283C à 2) : le joueur garde ce qu'il a ramassé. 0xE286E vaut 0 toute la vie.
+en_jeu = 0xE27F0:2 = 0x0BCD si 0xE283C:1 != 2 et 0xE21D8:1 = 0
+en_vie = 0xE286E:1 = 0
+# La zone de départ : le jeu la lit quand il la construit.
+choix = niveau | partie | 0xE21D7:1 | Départ | Start | 0=zone 1/area 1, 1=zone 2/area 2, 2=zone 3/area 3, 3=zone 4/area 4, 4=zone 5/area 5, 5=zone finale/final area
+# Les satellites : la routine 0x131E du jeu les crée (c'est ainsi que sa démonstration les donne) quand 0xE286F demande 2 ; elle
+# passe à la place de celle du vaisseau pendant une trame, puis « toujours » rend la main au vaisseau.
+choix = satellites | en_jeu | 0xE286F:1 | Satellites | Bits | 2=oui/yes
+avec = satellites | 0xE27F0:2 = 0x131E
+toujours = 0xE27F0:2 = 0x0BCD si 0xE27F0:2 = 0x131E
+# Le laser (0xE2842 : 0 sans) et sa puissance (0xE2828, par pas de 2), vus à l'écran pour chaque valeur.
+choix = laser | en_jeu | 0xE2842:1 | Laser | Laser | 1=rouge/red, 2=vert/green, 3=bleu/blue
+choix = puissance | en_jeu | 0xE2828:2 | Puissance | Power | 0=1, 2=2, 4=3
+# Les missiles : le bit 0 des attributs du vaisseau.
+choix = missiles | en_jeu | 0xE2843:1 | Missiles | Missiles | 1=oui/yes
+# La vitesse : deux mots, son cran (par pas de 2) et le début de sa table (par pas de 0x12).
+choix = vitesse | en_jeu | 0xE282A:4 | Vitesse | Speed | 0x00120002=1, 0x00240004=2, 0x00360006=3, 0x00480008=4, 0x005A000A=5
+# Vies infinies, pour chaque joueur en jeu.
+vies = 0xE229A:1 = 3 si 0xE229E:1 & 1 = 1 et 0xE21D8:1 = 0
+avec = vies | 0xE229B:1 = 3 si 0xE229E:1 & 2 = 2 et 0xE21D8:1 = 0
+# L'invulnérabilité : la minuterie de la réapparition (0xE286A) tenue, le vaisseau gardé dans cette routine ; pour les deux
+# joueurs (structures à 0x80 l'une de l'autre). Le vaisseau clignote : c'est le jeu qui le dessine ainsi.
+tenir = invulnerable | 0xE286A:2 = 0x20 si 0xE27F0:2 = 0x0BCD et 0xE21D8:1 = 0 | Invulnérabilité | Invulnerability
+avec = invulnerable | 0xE27F0:2 = 0x0BCD si 0xE27F0:2 = 0x0C0F et 0xE21D8:1 = 0
+avec = invulnerable | 0xE28EA:2 = 0x20 si 0xE2870:2 = 0x0BCD et 0xE21D8:1 = 0
+avec = invulnerable | 0xE2870:2 = 0x0BCD si 0xE2870:2 = 0x0C0F et 0xE21D8:1 = 0
+
+[equiper]
+# L'équipement instantané (Select + Y, F4) : le vaisseau en jeu, clignotant ou non. Les satellites comme dans [entrainement] ;
+# la minuterie à 2 au moins, pour que le vaisseau retrouve sa routine ordinaire deux trames plus tard.
+si = 0xE27F0:2 dans 0x0BCD-0x0C0F si 0xE21D8:1 = 0
+satellites = 0xE286F:1 = 2
+creation = 0xE27F0:2 = 0x131E
+minuterie = 0xE286A:2 >= 2
+missiles = 0xE2843:1 |= 1
+vitesse = 0xE282A:4 >= 0x00240004
+puissance = 0xE2828:2 = 4
+laser_un = 0xE2842:1 >= 1
+laser = 0xE2842:1 | 1, 2, 3
+# la vitesse du vaisseau (Select + X) : les cinq crans d'[entrainement]
+vitesse_suivante = 0xE282A:4 | 0x00120002, 0x00240004, 0x00360006, 0x00480008, 0x005A000A
+
+[vitrine]
+# Ce que le menu et le carrousel montrent du jeu (voir la fiche de R-Type). La couleur : l'or de « LEO ». La scène : la
+# deuxième démonstration, la jungle.
+accent = 0xE8D23C
+logo = 1000 | 8, 20, 304, 112
+demo = 4718, 1798
+# La borne écrit GAME OVER au milieu de ses démonstrations (personne n'a mis de pièce). L'objet qui pose ses lettres une à une est en
+# 0xE2B40 ; sa hauteur (0xE2B58, dont elles héritent) mise sous l'écran, la scène passe sans elles.
+efface = 0xE2B58:2 = 0x4000
+piece = 0x61
+
+[apercus]
+# Les aperçus des départs, pour le menu : l'image prise 300 trames après que le vaisseau a la main.
+piece = 1010
+depart = 1110
+apres = 300
+
+[succes]
+# Les succès et les statistiques, sur le modèle de R-Type II : tout se lit dans la mémoire du jeu, rien n'y est écrit. Une vie
+# perdue fait passer la routine du vaisseau à 0x0CB8 ; 0xE229D passe à 4 sur CONTINUE ; la zone monte de 1 à la fin de chacune,
+# la dernière comprise (7).
+evenement = mort | 0xE27F0:2 = 0x0CB8
+evenement = continuation | 0xE229D:1 = 4
+evenement = niveau_franchi | niveau monte
+succes = niveau_1 | niveau passe à 2 | Zone 1 franchie | Area 1 cleared
+succes = niveau_2 | niveau passe à 3 | Zone 2 franchie | Area 2 cleared
+succes = niveau_3 | niveau passe à 4 | Zone 3 franchie | Area 3 cleared
+succes = niveau_4 | niveau passe à 5 | Zone 4 franchie | Area 4 cleared
+succes = niveau_5 | niveau passe à 6 | Zone 5 franchie | Area 5 cleared
+succes = jeu_fini | niveau passe à 7 | Le jeu terminé | Game completed
+succes = sans_continuer | niveau passe à 7 et sans continuation depuis partie | Sans continuer | No continues
+succes = sans_egratignure | niveau_franchi et sans mort depuis niveau | Sans une égratignure | Without a scratch
+succes = satellites | satellites passe à 2 | Les deux satellites | Both bits
+succes = laser_rouge | laser passe à 1 | Laser rouge | Red laser
+succes = laser_vert | laser passe à 2 | Laser vert | Green laser
+succes = laser_bleu | laser passe à 3 | Laser bleu | Blue laser
+succes = puissance_max | puissance atteint 4 | Laser au maximum | Full laser power
+succes = score_100k | score atteint 100000 | 100 000 points | 100,000 points
+succes = score_300k | score atteint 300000 | 300 000 points | 300,000 points
+succes = score_500k | score atteint 500000 | 500 000 points | 500,000 points
+succes = dur_1 | niveau passe à 2 et dip difficulte = difficile | Zone 1 en difficile | Area 1, hard
+statistique = parties | compte partie | Parties commencées | Games started
+statistique = vies_perdues | compte mort | Vies perdues | Lives lost
+statistique = niveaux_franchis | compte niveau_franchi | Zones franchies | Areas cleared
+statistique = continuations | compte continuation | Écrans CONTINUE | Continue screens
+statistique = meilleur_niveau | plus grand niveau | Meilleure zone atteinte | Best area reached
+statistique = meilleur_score | plus grand score | Meilleur score | Best score
+
+[modes]
+# Arcade avec bilan : les crédits mis à la trame « pieces », une pièce toutes les 12 trames, tenue 6. Pas de boss rush (aucun
+# départ près des boss) ni de second tour (le jeu n'en a pas).
+arcade_credits = 1, 2, 3, 5, 9
+pieces = 1000
+lancement = 1000 | 1100
+
+[son]
+# Le jukebox : la liste est mesurée. Dans le lieu calme, le rejeu a envoyé chacune des commandes 0x01 à 0xFF au verrou du son
+# (--son-commandes) et relevé les notes du YM2151 et les échantillons du GA20 (--journal-son) : 0x01 à 0x0C sont des musiques,
+# 0x28 et 0x2F des bruitages du YM2151, 0x40 à 0x9F des échantillons ; rien au-delà. Les noms des musiques viennent du moment où
+# le jeu les envoie (la partie qui finit le jeu, et deux fins de partie) ; 0x07 n'a jamais été envoyée. Des bruitages, ceux que
+# le jeu envoie lui-même dans ces parties ; ceux dont l'évènement est sûr sont nommés, les autres numérotés.
+#
+# Le lieu calme : sons de démonstration coupés et une pièce : le titre attend alors Départ, sans démonstration ni commande.
+calme_dip = sons_demo=non
+calme_piece = 500
+calme_pret = 560
+# « Tout arrêter » : ce que le jeu envoie au démarrage et entre deux zones.
+arret = 0x20
+#
+# genre = commande | nom français | nom anglais
+musique = 0x01 | Zone 1 | Area 1 | 0.00 + 119.96
+musique = 0x02 | Zone 2 | Area 2 | 0.00 + 59.97
+musique = 0x03 | Zone 3 | Area 3 | 16.91 + 59.97
+musique = 0x04 | Zone 4 | Area 4 | 91.88 + 7.50
+musique = 0x09 | Zone 5 | Area 5 | 0.00 + 59.97
+musique = 0x0A | Zone finale | Final area | 0.00 + 59.97
+musique = 0x05 | Boss | Boss | 2.02 + 62.92
+musique = 0x0B | Fin du jeu | Ending | 80.19
+musique = 0x0C | Records | High scores | 0.00 + 31.46
+air = 0x08 | Départ | Start | 11.06
+air = 0x06 | Fin de partie | Game over | 1.96
+air = 0x07 | Autre air | Other jingle | 2.05
+bruitage = 0x61 | Crédit | Credit
+bruitage = 0x42 | Vaisseau détruit | Ship destroyed
+bruitage = 0x48 | Satellites pris | Bits picked up
+bruitage = 0x4B | Satellites lancés | Bits launched
+bruitage = 0x2F | Annonce de la zone | Area announcement
+bruitage = 0x5D | Tir | Shot
+bruitage = 0x40 | Son 1 | Sound 1
+bruitage = 0x41 | Son 2 | Sound 2
+bruitage = 0x43 | Son 3 | Sound 3
+bruitage = 0x44 | Son 4 | Sound 4
+bruitage = 0x45 | Son 5 | Sound 5
+bruitage = 0x46 | Son 6 | Sound 6
+bruitage = 0x47 | Son 7 | Sound 7
+bruitage = 0x49 | Son 8 | Sound 8
+bruitage = 0x4A | Son 9 | Sound 9
+bruitage = 0x4C | Son 10 | Sound 10
+bruitage = 0x4D | Son 11 | Sound 11
+bruitage = 0x4E | Son 12 | Sound 12
+bruitage = 0x4F | Son 13 | Sound 13
+bruitage = 0x50 | Son 14 | Sound 14
+bruitage = 0x51 | Son 15 | Sound 15
+bruitage = 0x53 | Son 16 | Sound 16
+bruitage = 0x54 | Son 17 | Sound 17
+bruitage = 0x55 | Son 18 | Sound 18
+bruitage = 0x56 | Son 19 | Sound 19
+bruitage = 0x57 | Son 20 | Sound 20
+bruitage = 0x58 | Son 21 | Sound 21
+bruitage = 0x5A | Son 22 | Sound 22
+bruitage = 0x5B | Son 23 | Sound 23
+bruitage = 0x5C | Son 24 | Sound 24
+bruitage = 0x5E | Son 25 | Sound 25
+bruitage = 0x5F | Son 26 | Sound 26
+bruitage = 0x60 | Son 27 | Sound 27
+bruitage = 0x62 | Son 28 | Sound 28
+bruitage = 0x63 | Son 29 | Sound 29
+bruitage = 0x64 | Son 30 | Sound 30
+bruitage = 0x65 | Son 31 | Sound 31
+bruitage = 0x67 | Son 32 | Sound 32
+bruitage = 0x68 | Son 33 | Sound 33
+bruitage = 0x69 | Son 34 | Sound 34
+bruitage = 0x6A | Son 35 | Sound 35
+bruitage = 0x6B | Son 36 | Sound 36
+bruitage = 0x6C | Son 37 | Sound 37
+bruitage = 0x6D | Son 38 | Sound 38
+bruitage = 0x6E | Son 39 | Sound 39
+bruitage = 0x6F | Son 40 | Sound 40
+bruitage = 0x70 | Son 41 | Sound 41
+bruitage = 0x71 | Son 42 | Sound 42
+bruitage = 0x72 | Son 43 | Sound 43
+bruitage = 0x73 | Son 44 | Sound 44
+bruitage = 0x74 | Son 45 | Sound 45
+bruitage = 0x75 | Son 46 | Sound 46
+bruitage = 0x76 | Son 47 | Sound 47
+bruitage = 0x77 | Son 48 | Sound 48
+bruitage = 0x78 | Son 49 | Sound 49
+bruitage = 0x79 | Son 50 | Sound 50
+bruitage = 0x7A | Son 51 | Sound 51
+bruitage = 0x7B | Son 52 | Sound 52
+bruitage = 0x7C | Son 53 | Sound 53
+bruitage = 0x7F | Son 54 | Sound 54
+bruitage = 0x80 | Son 55 | Sound 55
+bruitage = 0x81 | Son 56 | Sound 56
+bruitage = 0x82 | Son 57 | Sound 57
+bruitage = 0x83 | Son 58 | Sound 58
+bruitage = 0x84 | Son 59 | Sound 59
+bruitage = 0x85 | Son 60 | Sound 60
+bruitage = 0x86 | Son 61 | Sound 61
+bruitage = 0x87 | Son 62 | Sound 62
+bruitage = 0x88 | Son 63 | Sound 63
+bruitage = 0x89 | Son 64 | Sound 64
+bruitage = 0x8A | Son 65 | Sound 65
+bruitage = 0x8B | Son 66 | Sound 66
+bruitage = 0x8C | Son 67 | Sound 67
+bruitage = 0x8E | Son 68 | Sound 68
+bruitage = 0x8F | Son 69 | Sound 69
+bruitage = 0x90 | Son 70 | Sound 70
+bruitage = 0x93 | Son 71 | Sound 71
+bruitage = 0x96 | Son 72 | Sound 72
+bruitage = 0x97 | Son 73 | Sound 73
+bruitage = 0x98 | Son 74 | Sound 74
+bruitage = 0x99 | Son 75 | Sound 75
+bruitage = 0x9A | Son 76 | Sound 76
+bruitage = 0x9B | Son 77 | Sound 77
+bruitage = 0x9C | Son 78 | Sound 78
+bruitage = 0x9D | Son 79 | Sound 79
+bruitage = 0x9E | Son 80 | Sound 80
+bruitage = 0x9F | Son 81 | Sound 81

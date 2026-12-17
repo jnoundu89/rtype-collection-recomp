@@ -1,0 +1,16 @@
+Atkinson Hyperlegible, la police du style « moderne » du menu du frontal (décision de l'utilisateur du 2026-12-09,
+REGLES.md, Licences). Copyright 2020 Braille Institute of America, Inc. Licence : SIL Open Font License 1.1 (OFL.txt,
+à joindre au jeu ; aucun nom de police réservé).
+
+Source : https://github.com/googlefonts/atkinson-hyperlegible, commit 1cb311624b2ddf88e9e37873999d165a8cd28b46
+(fonts/ttf/ et OFL.txt), relevé le 2026-12-09. Version 1.006. Fichiers tels quels :
+  AtkinsonHyperlegible-Regular.ttf  sha256 7fb917c89019896d0b52ee84b7cbb3304c18cb90b19a62f5e32712bd23e97669
+  AtkinsonHyperlegible-Bold.ttf     sha256 5a3b0c8cc8ca545155150b4512a1fa248298df121c50d6557e651e61fbdab92f
+  OFL.txt                           sha256 f32d22b3908fcad2c86a74000614ec22e6a7f66ea7e867e616026a27aebdc143
+
+Les .ttf ne sont pas dans git : le garde-fou des ROM les refuse, à tort (la table « post » contient une suite de
+mots croissants, 0x0111, 0x0112..., que l'on trouve aussi, mots inversés, dans la ROM rt2-a-l0-d.60 de R-Type II).
+outils/police_obtenir.sh les télécharge à ce commit et vérifie leur SHA-256 ; la construction du jeu l'appelle.
+
+Elle est rendue en images pendant la construction (outils/police_atlas.py, Pillow dans l'image de construction
+localhost/arcrecomp-build:3) ; le jeu ne contient que ces images et la licence, aucun code de tramage tiers.

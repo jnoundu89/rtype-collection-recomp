@@ -1,0 +1,805 @@
+# symbols.txt de R-Type II : écrit par tools/importer_couverture.py. Ne pas modifier à la main : refaire l'import.
+# Format : tools/core/v30/analysis.py (load_symbols) ; SEGMENT:DÉCALAGE GENRE NOM.
+# Sources : aleatoire.txt, aleatoire_aide.txt, demo.txt, ecritures.txt, f2_niveau3.txt, f2_niveau5_reprise.txt, f4_boss_1.txt, f4_boss_4.txt, f4_boss_5.txt, f4_boss_6.txt, longue.txt, mode_test.txt, partie.txt, retourne.txt, sensibilite.txt (m72ref --couverture ; empreinte d9eecd6d7571).
+# Il n'existe pas de décompilation de R-Type II : les noms sont ceux des vecteurs, les autres disent l'adresse.
+
+# 700 cibles de sauts et d'appels calculés pris dans les scénarios
+1040:032F func cible_1072F
+1040:0355 func cible_10755
+1040:0701 func cible_10B01
+1040:076E func cible_10B6E
+1040:077A func cible_10B7A
+1040:07CE func cible_10BCE
+1040:0811 func cible_10C11
+1040:0826 func cible_10C26
+1040:083D func cible_10C3D
+1040:089E func cible_10C9E
+1040:08A9 func cible_10CA9
+1040:08B2 func cible_10CB2
+1040:090B func cible_10D0B
+1040:0944 func cible_10D44
+1040:0958 func cible_10D58
+1040:09AC func cible_10DAC
+1040:0A47 func cible_10E47
+1040:0A57 func cible_10E57
+1040:0AE1 func cible_10EE1
+1040:0B0C func cible_10F0C
+1040:0B1D func cible_10F1D
+1040:0B6F func cible_10F6F
+1040:0BB4 func cible_10FB4
+1040:0C2C func cible_1102C
+1040:0C84 func cible_11084
+1040:0C9E func cible_1109E
+1040:0CB9 func cible_110B9
+1040:0CCB func cible_110CB
+1040:0CEB func cible_110EB
+1040:0E46 func cible_11246
+1040:0F1D func cible_1131D
+1040:0F2E func cible_1132E
+1040:0F45 func cible_11345
+1040:0F9A func cible_1139A
+1040:101E func cible_1141E
+1040:1089 func cible_11489
+1040:10CC func cible_114CC
+1040:11C5 func cible_115C5
+1040:11DA func cible_115DA
+1040:11E4 func cible_115E4
+1040:1226 func cible_11626
+1040:15B2 func cible_119B2
+1040:160A func cible_11A0A
+1040:16A7 func cible_11AA7
+1040:1782 func cible_11B82
+1040:1783 func cible_11B83
+1040:17A1 func cible_11BA1
+1040:17B9 func cible_11BB9
+1040:1820 func cible_11C20
+1040:185C func cible_11C5C
+1040:1884 func cible_11C84
+1040:191D func cible_11D1D
+1040:1928 func cible_11D28
+1040:1933 func cible_11D33
+1040:193D func cible_11D3D
+1040:195D func cible_11D5D
+1040:19A0 func cible_11DA0
+1040:19BC func cible_11DBC
+1040:19DC func cible_11DDC
+1040:1A04 func cible_11E04
+1040:1AE1 func cible_11EE1
+1040:1B39 func cible_11F39
+1040:1BED func cible_11FED
+1040:1BF7 func cible_11FF7
+1040:1C9E func cible_1209E
+1040:1CC8 func cible_120C8
+1040:1D32 func cible_12132
+1040:1D41 func cible_12141
+1040:1D4F func cible_1214F
+1040:1D6E func cible_1216E
+1040:1E0D func cible_1220D
+1040:1E6D func cible_1226D
+1040:1E9C func cible_1229C
+1040:1E9D func cible_1229D
+1040:1EE9 func cible_122E9
+1040:2258 func cible_12658
+1040:2388 func cible_12788
+1040:23F6 func cible_127F6
+1040:240D func cible_1280D
+1040:2476 func cible_12876
+1040:24AA func cible_128AA
+1040:256F func cible_1296F
+1040:260F func cible_12A0F
+1040:26AD func cible_12AAD
+1040:26DA func cible_12ADA
+1040:26F7 func cible_12AF7
+1040:270A func cible_12B0A
+1040:27E1 func cible_12BE1
+1040:2CFE func cible_130FE
+1040:2D5C func cible_1315C
+1040:2EAA func cible_132AA
+1040:2F08 func cible_13308
+1040:3056 func cible_13456
+1040:305F func cible_1345F
+1040:30A5 func cible_134A5
+1040:30AE func cible_134AE
+1040:30EC func cible_134EC
+1040:31A2 func cible_135A2
+1040:328E func cible_1368E
+1040:32B0 func cible_136B0
+1040:32FF func cible_136FF
+1040:33B7 func cible_137B7
+1040:33E1 func cible_137E1
+1040:3401 func cible_13801
+1040:3402 func cible_13802
+1040:3429 func cible_13829
+1040:342A func cible_1382A
+1040:345E func cible_1385E
+1040:34F9 func cible_138F9
+1040:38F3 func cible_13CF3
+1040:3944 func cible_13D44
+1040:3982 func cible_13D82
+1040:3ABB func cible_13EBB
+1040:3B84 func cible_13F84
+1040:3BE4 func cible_13FE4
+1040:3D1B func cible_1411B
+1040:3DE4 func cible_141E4
+1040:3E94 func cible_14294
+1040:3EB6 func cible_142B6
+1040:3F37 func cible_14337
+1040:3F58 func cible_14358
+1040:40E1 func cible_144E1
+1040:41F7 func cible_145F7
+1040:4200 func cible_14600
+1040:484C func cible_14C4C
+1040:486B func cible_14C6B
+1040:48A2 func cible_14CA2
+1040:48AB func cible_14CAB
+1040:494A func cible_14D4A
+1040:4990 func cible_14D90
+1040:4A49 func cible_14E49
+1040:4B0C func cible_14F0C
+1040:4BBB func cible_14FBB
+1040:4BD3 func cible_14FD3
+1040:4BFE func cible_14FFE
+1040:4C0E func cible_1500E
+1040:4C16 func cible_15016
+1040:4C1E func cible_1501E
+1040:4C26 func cible_15026
+1040:4C31 func cible_15031
+1040:4C40 func cible_15040
+1040:4C50 func cible_15050
+1040:4C66 func cible_15066
+1040:4C89 func cible_15089
+1040:4CF6 func cible_150F6
+1040:4D49 func cible_15149
+1040:4DA2 func cible_151A2
+1040:4E15 func cible_15215
+1040:4E35 func cible_15235
+1040:4EBE func cible_152BE
+1040:4F85 func cible_15385
+1040:4FCB func cible_153CB
+1040:501B func cible_1541B
+1040:5089 func cible_15489
+1040:5112 func cible_15512
+1040:513A func cible_1553A
+1040:518F func cible_1558F
+1040:5215 func cible_15615
+1040:526C func cible_1566C
+1040:52D5 func cible_156D5
+1040:53CD func cible_157CD
+1040:53F4 func cible_157F4
+1040:5470 func cible_15870
+1040:5487 func cible_15887
+1040:54B8 func cible_158B8
+1040:550A func cible_1590A
+1040:562A func cible_15A2A
+1040:5666 func cible_15A66
+1040:568B func cible_15A8B
+1040:5746 func cible_15B46
+1040:57C0 func cible_15BC0
+1040:580A func cible_15C0A
+1040:5868 func cible_15C68
+1040:58AB func cible_15CAB
+1040:5915 func cible_15D15
+1040:59A5 func cible_15DA5
+1040:59C9 func cible_15DC9
+1040:5A86 func cible_15E86
+1040:5ACC func cible_15ECC
+1040:5CD5 func cible_160D5
+1040:5D21 func cible_16121
+1040:5D93 func cible_16193
+1040:5E3D func cible_1623D
+1040:5EE0 func cible_162E0
+1040:5F5F func cible_1635F
+1040:5FCC func cible_163CC
+1040:6031 func cible_16431
+1040:6070 func cible_16470
+1040:60C8 func cible_164C8
+1040:60EB func cible_164EB
+1040:6100 func cible_16500
+1040:618B func cible_1658B
+1040:61BA func cible_165BA
+1040:61CF func cible_165CF
+1040:6233 func cible_16633
+1040:6258 func cible_16658
+1040:635B func cible_1675B
+1040:63E9 func cible_167E9
+1040:6489 func cible_16889
+1040:64BF func cible_168BF
+1040:656F func cible_1696F
+1040:6592 func cible_16992
+1040:65FA func cible_169FA
+1040:662C func cible_16A2C
+1040:671B func cible_16B1B
+1040:684E func cible_16C4E
+1040:6859 func cible_16C59
+1040:68BA func cible_16CBA
+1040:68DE func cible_16CDE
+1040:68FA func cible_16CFA
+1040:69C2 func cible_16DC2
+1040:6A60 func cible_16E60
+1040:6AA9 func cible_16EA9
+1040:6AAE func cible_16EAE
+1040:6B44 func cible_16F44
+1040:6BA0 func cible_16FA0
+1040:6BD4 func cible_16FD4
+1040:6BF0 func cible_16FF0
+1040:6D0B func cible_1710B
+1040:6D6F func cible_1716F
+1040:6DAB func cible_171AB
+1040:6E52 func cible_17252
+1040:6EB8 func cible_172B8
+1040:6ED4 func cible_172D4
+1040:6F33 func cible_17333
+1040:6FA7 func cible_173A7
+1040:70B5 func cible_174B5
+1040:70DE func cible_174DE
+1040:717E func cible_1757E
+1040:71AF func cible_175AF
+1040:7213 func cible_17613
+1040:7431 func cible_17831
+1040:7456 func cible_17856
+1040:74DB func cible_178DB
+1040:752E func cible_1792E
+1040:7551 func cible_17951
+1040:75CB func cible_179CB
+1040:7674 func cible_17A74
+1040:769F func cible_17A9F
+1040:785A func cible_17C5A
+1040:78E5 func cible_17CE5
+1040:7905 func cible_17D05
+1040:79BA func cible_17DBA
+1040:79D0 func cible_17DD0
+1040:7AFA func cible_17EFA
+1040:7B3D func cible_17F3D
+1040:7BF7 func cible_17FF7
+1040:7C56 func cible_18056
+1040:7C8A func cible_1808A
+1040:7CC0 func cible_180C0
+1040:7DCC func cible_181CC
+1040:7DF5 func cible_181F5
+1040:7E2B func cible_1822B
+1040:7E78 func cible_18278
+1040:7EDA func cible_182DA
+1040:8001 func cible_18401
+1040:803E func cible_1843E
+1040:804C func cible_1844C
+1040:808F func cible_1848F
+1040:8102 func cible_18502
+1040:8142 func cible_18542
+1040:818D func cible_1858D
+1040:8267 func cible_18667
+1040:82BD func cible_186BD
+1040:83BD func cible_187BD
+1040:8486 func cible_18886
+1040:84CC func cible_188CC
+1040:857F func cible_1897F
+1040:85D9 func cible_189D9
+1040:861B func cible_18A1B
+1040:872A func cible_18B2A
+1040:876E func cible_18B6E
+1040:87F2 func cible_18BF2
+1040:8836 func cible_18C36
+1040:883E func cible_18C3E
+1040:8863 func cible_18C63
+1040:88DB func cible_18CDB
+1040:8920 func cible_18D20
+1040:89A3 func cible_18DA3
+1040:89D7 func cible_18DD7
+1040:8A0D func cible_18E0D
+1040:8A8B func cible_18E8B
+1040:8B62 func cible_18F62
+1040:8BF9 func cible_18FF9
+1040:8C65 func cible_19065
+1040:8C80 func cible_19080
+1040:8CB8 func cible_190B8
+1040:8CCB func cible_190CB
+1040:8D29 func cible_19129
+1040:8DC5 func cible_191C5
+1040:8DF9 func cible_191F9
+1040:8E6A func cible_1926A
+1040:8EAD func cible_192AD
+1040:8EEF func cible_192EF
+1040:8F0E func cible_1930E
+1040:8F7F func cible_1937F
+1040:8FAB func cible_193AB
+1040:8FCE func cible_193CE
+1040:8FE0 func cible_193E0
+1040:9025 func cible_19425
+1040:9056 func cible_19456
+1040:90C7 func cible_194C7
+1040:90F4 func cible_194F4
+1040:9291 func cible_19691
+1040:929B func cible_1969B
+1040:92DB func cible_196DB
+1040:92E6 func cible_196E6
+1040:9317 func cible_19717
+1040:933A func cible_1973A
+1040:93A6 func cible_197A6
+1040:93FA func cible_197FA
+1040:9409 func cible_19809
+1040:943C func cible_1983C
+1040:9485 func cible_19885
+1040:94DB func cible_198DB
+1040:94FA func cible_198FA
+1040:9513 func cible_19913
+1040:9572 func cible_19972
+1040:95BE func cible_199BE
+1040:95CF func cible_199CF
+1040:95D9 func cible_199D9
+1040:95FE func cible_199FE
+1040:9661 func cible_19A61
+1040:9684 func cible_19A84
+1040:96A0 func cible_19AA0
+1040:96C8 func cible_19AC8
+1040:96CE func cible_19ACE
+1040:96EE func cible_19AEE
+1040:971D func cible_19B1D
+1040:9747 func cible_19B47
+1040:97CE func cible_19BCE
+1040:9822 func cible_19C22
+1040:982C func cible_19C2C
+1040:98A7 func cible_19CA7
+1040:98E1 func cible_19CE1
+1040:98F2 func cible_19CF2
+1040:9B31 func cible_19F31
+1040:9B44 func cible_19F44
+1040:9B61 func cible_19F61
+1040:9B8E func cible_19F8E
+1040:9C37 func cible_1A037
+1040:9C9D func cible_1A09D
+1040:9CA5 func cible_1A0A5
+1040:9EB4 func cible_1A2B4
+1040:9F73 func cible_1A373
+1040:A023 func cible_1A423
+1040:A054 func cible_1A454
+1040:A0AE func cible_1A4AE
+1040:A0C3 func cible_1A4C3
+1040:A0DC func cible_1A4DC
+1040:A116 func cible_1A516
+1040:A1D0 func cible_1A5D0
+1040:A1F5 func cible_1A5F5
+1040:A417 func cible_1A817
+1040:A54D func cible_1A94D
+1040:A587 func cible_1A987
+1040:A5CC func cible_1A9CC
+1040:A67D func cible_1AA7D
+1040:A6F9 func cible_1AAF9
+1040:A7C9 func cible_1ABC9
+1040:A85E func cible_1AC5E
+1040:A871 func cible_1AC71
+1040:A8CC func cible_1ACCC
+1040:A937 func cible_1AD37
+1040:A9CD func cible_1ADCD
+1040:AA44 func cible_1AE44
+1040:ACE0 func cible_1B0E0
+1040:AD0F func cible_1B10F
+1040:AE99 func cible_1B299
+1040:AF03 func cible_1B303
+1040:AF21 func cible_1B321
+1040:B014 func cible_1B414
+1040:B094 func cible_1B494
+1040:B21D func cible_1B61D
+1040:B229 func cible_1B629
+1040:B346 func cible_1B746
+1040:B585 func cible_1B985
+1040:B5A0 func cible_1B9A0
+1040:B5F2 func cible_1B9F2
+1040:B6A5 func cible_1BAA5
+1040:B712 func cible_1BB12
+1040:B737 func cible_1BB37
+1040:B75C func cible_1BB5C
+1040:B793 func cible_1BB93
+1040:B815 func cible_1BC15
+1040:B843 func cible_1BC43
+1040:B911 func cible_1BD11
+1040:B912 func cible_1BD12
+1040:B948 func cible_1BD48
+1040:B97E func cible_1BD7E
+1040:B9B4 func cible_1BDB4
+1040:BA04 func cible_1BE04
+1040:BADA func cible_1BEDA
+1040:BB13 func cible_1BF13
+1040:BC67 func cible_1C067
+1040:BD38 func cible_1C138
+1040:BD87 func cible_1C187
+1040:BDE5 func cible_1C1E5
+1040:BF2D func cible_1C32D
+1040:BF6E func cible_1C36E
+1040:BF8C func cible_1C38C
+1040:BF94 func cible_1C394
+1040:BFAE func cible_1C3AE
+1040:BFB7 func cible_1C3B7
+1040:BFC0 func cible_1C3C0
+1040:BFC8 func cible_1C3C8
+1040:C006 func cible_1C406
+1040:C0EA func cible_1C4EA
+1040:C10A func cible_1C50A
+1040:C14B func cible_1C54B
+1040:C18C func cible_1C58C
+1040:C1CA func cible_1C5CA
+1040:C20B func cible_1C60B
+1040:C24C func cible_1C64C
+1040:C28D func cible_1C68D
+1040:C2CE func cible_1C6CE
+1040:C30F func cible_1C70F
+1040:C350 func cible_1C750
+1040:C391 func cible_1C791
+1040:C418 func cible_1C818
+1040:C574 func cible_1C974
+1040:C591 func cible_1C991
+1040:C6F0 func cible_1CAF0
+1040:C76C func cible_1CB6C
+1040:C789 func cible_1CB89
+1040:C8D6 func cible_1CCD6
+1040:C91C func cible_1CD1C
+1040:CAD8 func cible_1CED8
+1040:CB6E func cible_1CF6E
+1040:CBBF func cible_1CFBF
+1040:CCD0 func cible_1D0D0
+1040:CD09 func cible_1D109
+1040:CE48 func cible_1D248
+1040:CE81 func cible_1D281
+1040:D139 func cible_1D539
+1040:D151 func cible_1D551
+1040:D1C7 func cible_1D5C7
+1040:D284 func cible_1D684
+1040:D2A8 func cible_1D6A8
+1040:D432 func cible_1D832
+1040:D439 func cible_1D839
+1040:D44D func cible_1D84D
+1040:D459 func cible_1D859
+1040:D4F7 func cible_1D8F7
+1040:D65C func cible_1DA5C
+1040:D692 func cible_1DA92
+1040:D6DC func cible_1DADC
+1040:D7FC func cible_1DBFC
+1040:D836 func cible_1DC36
+1040:D847 func cible_1DC47
+1040:D98C func cible_1DD8C
+1040:DA04 func cible_1DE04
+1040:DA77 func cible_1DE77
+1040:DA86 func cible_1DE86
+1040:DC64 func cible_1E064
+1040:DCAD func cible_1E0AD
+1040:DD99 func cible_1E199
+1040:DE15 func cible_1E215
+1040:DECC func cible_1E2CC
+1040:E02F func cible_1E42F
+1040:E05B func cible_1E45B
+1040:E08E func cible_1E48E
+1040:E14F func cible_1E54F
+1040:E1E4 func cible_1E5E4
+1040:E220 func cible_1E620
+1040:E263 func cible_1E663
+1040:E2BE func cible_1E6BE
+1040:E2EB func cible_1E6EB
+1040:E304 func cible_1E704
+1040:E34C func cible_1E74C
+1040:E383 func cible_1E783
+1040:E397 func cible_1E797
+1040:E3F2 func cible_1E7F2
+1040:E411 func cible_1E811
+1040:E419 func cible_1E819
+1040:E43D func cible_1E83D
+1040:E442 func cible_1E842
+1040:E44B func cible_1E84B
+1040:E450 func cible_1E850
+1040:E46C func cible_1E86C
+1040:E487 func cible_1E887
+1040:E4AE func cible_1E8AE
+1040:E4BE func cible_1E8BE
+1040:E4D0 func cible_1E8D0
+1040:E4DD func cible_1E8DD
+1040:E4E5 func cible_1E8E5
+1040:E4ED func cible_1E8ED
+1040:E4F5 func cible_1E8F5
+1040:E4FD func cible_1E8FD
+1040:E50F func cible_1E90F
+1040:E51E func cible_1E91E
+1040:E54E func cible_1E94E
+1040:E55E func cible_1E95E
+1040:E566 func cible_1E966
+1040:E575 func cible_1E975
+1040:E57C func cible_1E97C
+1040:E5A5 func cible_1E9A5
+1040:E5BA func cible_1E9BA
+1040:E5C7 func cible_1E9C7
+1040:E659 func cible_1EA59
+1040:E65A func cible_1EA5A
+1040:E6AB func cible_1EAAB
+1040:E91E func cible_1ED1E
+1040:E9CD func cible_1EDCD
+1040:E9FB func cible_1EDFB
+1040:EAFA func cible_1EEFA
+1040:EB12 func cible_1EF12
+1040:EB40 func cible_1EF40
+1040:EB63 func cible_1EF63
+1040:EB8E func cible_1EF8E
+1040:EBB8 func cible_1EFB8
+1040:EBE3 func cible_1EFE3
+1040:EBFB func cible_1EFFB
+1040:EC29 func cible_1F029
+1040:EC9B func cible_1F09B
+1040:EF14 func cible_1F314
+1040:EF48 func cible_1F348
+1040:EF59 func cible_1F359
+1040:EF5F func cible_1F35F
+1040:EF70 func cible_1F370
+1040:EF9B func cible_1F39B
+1040:EFD6 func cible_1F3D6
+1040:F044 func cible_1F444
+1040:F08A func cible_1F48A
+1040:F095 func cible_1F495
+1040:F0E8 func cible_1F4E8
+1040:F0FF func cible_1F4FF
+1040:F178 func cible_1F578
+1040:F202 func cible_1F602
+1040:F212 func cible_1F612
+1040:F258 func cible_1F658
+1040:F2BA func cible_1F6BA
+1040:F2D5 func cible_1F6D5
+1040:F2FA func cible_1F6FA
+1040:F5B6 func cible_1F9B6
+1040:F64C func cible_1FA4C
+1040:FBBA func cible_1FFBA
+1040:FBCB func cible_1FFCB
+1040:FC1C func cible_2001C
+1040:FC54 func cible_20054
+1040:FC60 func cible_20060
+1040:FC61 func cible_20061
+1040:FC6D func cible_2006D
+1040:FC79 func cible_20079
+1040:FC82 func cible_20082
+1040:FC9E func cible_2009E
+1040:FCA2 func cible_200A2
+1040:FCB1 func cible_200B1
+1040:FCCD func cible_200CD
+1040:FCD1 func cible_200D1
+1040:FCED func cible_200ED
+1040:FCFE func cible_200FE
+1040:FD0D func cible_2010D
+1040:FD2F func cible_2012F
+1040:FD5E func cible_2015E
+1040:FD67 func cible_20167
+1040:FD83 func cible_20183
+1040:FD90 func cible_20190
+1040:FD99 func cible_20199
+1040:FDB5 func cible_201B5
+2040:019B func cible_2059B
+2040:01AE func cible_205AE
+2040:01CF func cible_205CF
+2040:01F0 func cible_205F0
+2040:0213 func cible_20613
+2040:0236 func cible_20636
+2040:0259 func cible_20659
+2040:027C func cible_2067C
+2040:029F func cible_2069F
+2040:02C2 func cible_206C2
+2040:02E5 func cible_206E5
+2040:0308 func cible_20708
+2040:032B func cible_2072B
+2040:034E func cible_2074E
+2040:0371 func cible_20771
+2040:0394 func cible_20794
+2040:03B7 func cible_207B7
+2040:03DA func cible_207DA
+2040:03FD func cible_207FD
+2040:0420 func cible_20820
+2040:0443 func cible_20843
+2040:0466 func cible_20866
+2040:0489 func cible_20889
+2040:04AC func cible_208AC
+2040:04CF func cible_208CF
+2040:04F2 func cible_208F2
+2040:0559 func cible_20959
+2040:057C func cible_2097C
+2040:0582 func cible_20982
+2040:058A func cible_2098A
+2040:0592 func cible_20992
+2040:05B8 func cible_209B8
+2040:05BE func cible_209BE
+2040:05C6 func cible_209C6
+2040:05CE func cible_209CE
+2040:05F4 func cible_209F4
+2040:05FA func cible_209FA
+2040:0602 func cible_20A02
+2040:060A func cible_20A0A
+2040:06A8 func cible_20AA8
+2040:06C4 func cible_20AC4
+2040:0742 func cible_20B42
+2040:0779 func cible_20B79
+2040:07AB func cible_20BAB
+2040:07D6 func cible_20BD6
+2040:07FD func cible_20BFD
+2040:0828 func cible_20C28
+2040:0853 func cible_20C53
+2040:087A func cible_20C7A
+2040:08B0 func cible_20CB0
+2040:08E7 func cible_20CE7
+2040:0922 func cible_20D22
+2040:094D func cible_20D4D
+2040:0974 func cible_20D74
+2040:099F func cible_20D9F
+2040:09CA func cible_20DCA
+2040:09F1 func cible_20DF1
+2040:0A27 func cible_20E27
+2040:0A5A func cible_20E5A
+2040:0A91 func cible_20E91
+2040:0AB8 func cible_20EB8
+2040:0ADF func cible_20EDF
+2040:0B02 func cible_20F02
+2040:0B29 func cible_20F29
+2040:0B50 func cible_20F50
+2040:0B77 func cible_20F77
+2040:0BA3 func cible_20FA3
+2040:0BE0 func cible_20FE0
+2040:0D83 func cible_21183
+2040:0DA3 func cible_211A3
+2040:0DCF func cible_211CF
+2040:0E0C func cible_2120C
+2040:0EC5 func cible_212C5
+2040:0EF0 func cible_212F0
+2040:0F22 func cible_21322
+2040:0F54 func cible_21354
+2040:0F76 func cible_21376
+2040:0F98 func cible_21398
+2040:0FBA func cible_213BA
+2040:0FDC func cible_213DC
+2040:0FFE func cible_213FE
+2040:102B func cible_2142B
+2040:105D func cible_2145D
+2040:108F func cible_2148F
+2040:10B1 func cible_214B1
+2040:10D3 func cible_214D3
+2040:10F5 func cible_214F5
+2040:1117 func cible_21517
+2040:1139 func cible_21539
+2040:115B func cible_2155B
+2040:11A9 func cible_215A9
+2040:11EE func cible_215EE
+2040:121F func cible_2161F
+2040:1409 func cible_21809
+2040:145F func cible_2185F
+2040:14B1 func cible_218B1
+2040:1533 func cible_21933
+2040:1595 func cible_21995
+2040:15DB func cible_219DB
+2040:1605 func cible_21A05
+2040:162F func cible_21A2F
+2040:1659 func cible_21A59
+2040:1683 func cible_21A83
+2040:1709 func cible_21B09
+2040:174F func cible_21B4F
+2040:1779 func cible_21B79
+2040:17A3 func cible_21BA3
+2040:17CD func cible_21BCD
+2040:17F7 func cible_21BF7
+2040:1821 func cible_21C21
+2040:1859 func cible_21C59
+2040:1891 func cible_21C91
+2040:19E2 func cible_21DE2
+2040:1A02 func cible_21E02
+2040:1A50 func cible_21E50
+2040:1AA6 func cible_21EA6
+2040:1DAF func cible_221AF
+2040:1E3C func cible_2223C
+2040:1E61 func cible_22261
+2040:1ECA func cible_222CA
+2040:1EF7 func cible_222F7
+2040:1F78 func cible_22378
+2040:1FA7 func cible_223A7
+2040:201A func cible_2241A
+2040:203B func cible_2243B
+2040:20A7 func cible_224A7
+2040:213A func cible_2253A
+2040:2142 func cible_22542
+2040:214A func cible_2254A
+2040:21E0 func cible_225E0
+2040:22B7 func cible_226B7
+2040:2326 func cible_22726
+2040:23C6 func cible_227C6
+2040:23D7 func cible_227D7
+2040:2434 func cible_22834
+2040:46E4 func cible_24AE4
+2040:471A func cible_24B1A
+2040:47E3 func cible_24BE3
+2040:482A func cible_24C2A
+2040:48AB func cible_24CAB
+
+# les racines du profil (RACINES_PROFIL : ni la couverture ni la ROM ne les donnent)
+2040:467F func menu_test_retour
+
+# les gestionnaires des vecteurs et le RESET (racines de l'analyse par la ROM ; ici pour leur nom)
+1040:00F6 func irq_21
+1040:00F7 func int_par_defaut
+1040:00F8 func irq_trame
+1040:032A func irq_raster
+FFFF:0000 func reset
+
+# ---- pointeurs de code trouvés dans la ROM (tools/chercher_pointeurs.py) ----
+# 86 racines (case 19, table 36, ancre 30, parametre 1), validées par décodage ; refaire : python3 -I tools/chercher_pointeurs.py --ajouter
+1040:0000 code pointeur_10400    # case 12BCF
+1040:0001 code pointeur_10401    # case 11DAF
+1040:0004 code pointeur_10404    # table 1296D 0040:11A6+226
+1040:0007 code pointeur_10407    # table 1296D 0040:11A6+212
+1040:000C code pointeur_1040C    # table 1296D 0040:11A6+242
+1040:0069 code pointeur_10469    # ancre 1EF3E 0040:8AA4
+1040:00FA code pointeur_104FA    # table 1296D 0040:11A6+130
+1040:0100 code pointeur_10500    # ancre 1EF3E 0040:8AA6
+1040:0116 code pointeur_10516    # table 1296D 0040:11A6+142
+1040:0132 code pointeur_10532    # table 1296D 0040:11A6+114
+1040:0140 code pointeur_10540    # table 1296D 0040:11A6+144
+1040:01CA code pointeur_105CA    # table 1296D 0040:11A6+50
+1040:0210 code pointeur_10610    # table 1296D 0040:11A6+66
+1040:021E code pointeur_1061E    # table 1296D 0040:11A6+44
+1040:0256 code pointeur_10656    # table 1296D 0040:11A6+22
+1040:0272 code pointeur_10672    # table 1296D 0040:11A6+26
+1040:028E code pointeur_1068E    # table 1296D 0040:11A6+18
+1040:0363 code pointeur_10763    # case 104C1
+1040:0592 code pointeur_10992    # table 1296D 0040:11A6+110
+1040:0C05 code pointeur_11005    # case 10FFF
+1040:0D5C code pointeur_1115C    # case 11277
+1040:0FA3 code pointeur_113A3    # case 11418
+1040:1248 code pointeur_11648    # table 1296D 0040:11A6+94
+1040:1250 code pointeur_11650    # table 1296D 0040:11A6+102
+1040:1288 code pointeur_11688    # table 1296D 0040:11A6+218
+1040:1290 code pointeur_11690    # table 1296D 0040:11A6+222
+1040:1298 code pointeur_11698    # table 1296D 0040:11A6+224
+1040:132E code pointeur_1172E    # case 11716
+1040:1344 code pointeur_11744    # case 1173E
+1040:13B5 code pointeur_117B5    # case 117AA
+1040:13C0 code pointeur_117C0    # case 117BA
+1040:1429 code pointeur_11829    # ancre 1F027 0040:1BB5
+1040:1566 code pointeur_11966    # case 11869
+1040:2308 code pointeur_12708    # case 126D4
+1040:3634 code pointeur_13A34    # table 137FF 0040:1536+6
+1040:363C code pointeur_13A3C    # table 13827 0040:154C+6
+1040:3678 code pointeur_13A78    # case 13A6D
+1040:3809 code pointeur_13C09    # case 13C03
+1040:3840 code pointeur_13C40    # parametre 13BE6 dw
+1040:38F2 code pointeur_13CF2    # table 137FF 0040:1536+8
+1040:4BB8 code pointeur_14FB8    # table 14FB6 0040:1862+12
+1040:4C06 code pointeur_15006    # table 14FB6 0040:1862+10
+1040:4C38 code pointeur_15038    # table 14FB6 0040:1862+20
+1040:4C48 code pointeur_15048    # table 14FB6 0040:1862+24
+1040:4C63 code pointeur_15063    # table 14FB6 0040:1862+28
+1040:63D9 code pointeur_167D9    # case 167D3
+1040:9479 code pointeur_19879    # case 1986F
+1040:C429 code pointeur_1C829    # ancre 1F027 0040:1BAF
+1040:D604 code pointeur_1DA04    # case 1D9FF
+1040:EA35 code pointeur_1EE35    # table 1EDF9 0040:8AA8+4
+1040:EA77 code pointeur_1EE77    # table 1EDF9 0040:8AA8+2
+1040:EAB8 code pointeur_1EEB8    # table 1EDF9 0040:8AA8+6
+1040:EC5E code pointeur_1F05E    # table 1F027 0040:8AB8+4
+1040:ECD7 code pointeur_1F0D7    # table 1F027 0040:8AB8+6
+1040:F119 code pointeur_1F519    # case 1F513
+1040:F16A code pointeur_1F56A    # case 1F564
+2040:0007 code pointeur_20407    # ancre 20599 2040:773E
+2040:00F0 code pointeur_204F0    # ancre 20599 2040:9E82
+2040:040C code pointeur_2080C    # ancre 20599 2040:7794
+2040:0607 code pointeur_20A07    # ancre 20599 2040:E5BF
+2040:0630 code pointeur_20A30    # ancre 20599 2040:3C28
+2040:0636 code pointeur_20A36    # ancre 20599 2040:3C88
+2040:063E code pointeur_20A3E    # ancre 20599 2040:3CE8
+2040:0646 code pointeur_20A46    # ancre 20599 2040:3D48
+2040:066C code pointeur_20A6C    # ancre 20599 2040:3DA8
+2040:0672 code pointeur_20A72    # ancre 20599 2040:3E08
+2040:067A code pointeur_20A7A    # ancre 20599 2040:3E68
+2040:0682 code pointeur_20A82    # ancre 20599 2040:3EC8
+2040:080D code pointeur_20C0D    # ancre 20599 2040:E5C5
+2040:0F02 code pointeur_21302    # ancre 20599 2040:E5C1
+2040:100A code pointeur_2140A    # ancre 20599 2040:941E
+2040:1434 code pointeur_21834    # table 2175F 0040:F818+4
+2040:1488 code pointeur_21888    # table 217B0 0040:F828+6
+2040:14DA code pointeur_218DA    # table 217B0 0040:F828+4
+2040:1503 code pointeur_21903    # table 217E3 0040:F830+4
+2040:1544 code pointeur_21944    # ancre 20599 2040:37CA
+2040:16B8 code pointeur_21AB8    # ancre 20599 2040:3ACA
+2040:1807 code pointeur_21C07    # ancre 20599 2040:771E
+2040:180B code pointeur_21C0B    # ancre 20599 2040:7A24
+2040:180F code pointeur_21C0F    # ancre 20599 2040:BC8A
+2040:18E8 code pointeur_21CE8    # ancre 20599 2040:9A84
+2040:1E86 code pointeur_22286    # ancre 20599 2040:38EE
+2040:1EA8 code pointeur_222A8    # ancre 20599 2040:394E
+2040:1F24 code pointeur_22324    # ancre 20599 2040:3BEE
+2040:1F4E code pointeur_2234E    # ancre 20599 2040:3C4E
+2040:80F0 code pointeur_284F0    # ancre 20599 2040:9119
