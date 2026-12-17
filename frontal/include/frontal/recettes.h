@@ -57,6 +57,8 @@ int recettes_choix_departs(void);
 void recettes_nom_depart(int i, char *texte, size_t taille);
 /* Le nom d'une vitesse du vaisseau : celui du choix « vitesse » de l'entraînement, sinon la valeur en chiffres */
 void recettes_nom_vitesse(uint32_t valeur, char *texte, size_t taille);
+/* Le choix 'i' de la fiche, ou NULL */
+const frontal_choix_fiche *recettes_choix(int i);
 /* Le nom d'une valeur d'un choix */
 void recettes_nom_valeur(int choix, int i, char *texte, size_t taille);
 

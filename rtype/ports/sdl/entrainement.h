@@ -49,9 +49,5 @@ void entrainement_brancher(m72_carte *carte);
 /* L'écoute des lectures du V30 en 0x10000-0x1FFFF (m72_ecoutes.lecture), ou le mot seul depuis une autre écoute */
 void entrainement_ecoute_lecture(void *contexte, m72_carte *carte, uint32_t mot);
 void entrainement_lecture(uint32_t mot);
-/* Au début du VBLANK : suit la partie (temps du niveau, ralentissements) et prépare la surcouche de l'image qui vient
- * d'être balayée, avec les boîtes relevées pendant la trame */
-void entrainement_trame(uint32_t numero);
-const frontal_surcouche *entrainement_surcouche_courante(void);
 
 #endif

@@ -7,6 +7,7 @@
 #include "frontal/boss.h"
 #include "frontal/couleurs.h"
 #include "frontal/entrees.h"
+#include "frontal/defis.h"
 #include "frontal/galerie.h"
 #include "frontal/infos.h"
 #include "frontal/menu.h"
@@ -448,10 +449,12 @@ static void bonus(const menu_contexte *c)
 	if (modes_disponible(MODE_BOSS))
 		/* (ses départs se calculent au premier lancement, à côté du jeu : il attend le premier) */
 		action(MID_MODE + MODE_BOSS, TM_MODE_BOSS, boss_pret(0) ? TM_AIDE_MODE_BOSS : TM_AIDE_BOSS_PREPARE, -1);
+	if (modes_disponible(MODE_DEFI))
+		action(MID_PAGE, TM_DEFIS, TM_AIDE_DEFIS, MP_DEFIS);
 	if (modes_disponible(MODE_TOUR))
 		action(MID_MODE + MODE_TOUR, TM_MODE_TOUR, TM_AIDE_MODE_TOUR, -1);
 	modes_bilan b;
-	if (modes_bilan_lire(&b))
+	if (modes_bilan_lire(&b) && b.mode != MODE_DEFI)
 		action(MID_PAGE, TM_BILAN, TM_AIDE_BILAN, MP_BILAN);
 	/* (le jukebox redémarre la borne : pas pendant un mode) */
 	if (c->jukebox && c->jukebox->present && c->machine->son_commande && !modes_actif())
@@ -505,6 +508,90 @@ static void page_galerie(const menu_navigation *n)
 	if (e->vus && e->pret)
 		bouton("A", vue->scene ? TM_B_FICHE : TM_B_SCENE);
 	bouton("B", TM_B_RETOUR);
+}
+
+static const int MEDAILLES[4] = { 0, TM_BRONZE, TM_ARGENT, TM_OR };
+
+/* Les défis : la liste, et la médaille de chacun au niveau montré */
+static void page_defis(const menu_navigation *n)
+{
+	const int langue = textes_langue_courante() ? 1 : 0;
+	int gagnees, toutes;
+	defis_total(&gagnees, &toutes);
+	snprintf(vue->titre, sizeof(vue->titre), "%s %d/%d", TM(TM_DEFIS), gagnees, toutes);
+	vue->n_niveaux = boss_nombre() < MENU_NIVEAUX ? boss_nombre() : MENU_NIVEAUX;
+	const int niveau = (n->onglet < vue->n_niveaux ? n->onglet : 0) + 1;
+	for (int i = 0; i < defis_nombre(); i++)
+	{
+		const defi *d = defis_lire(i);
+		const int la = !d->niveaux || d->niveaux >> niveau & 1u, m = d->gagnee[d->niveaux ? niveau : 0];
+		menu_element *e = ajouter(ME_ACTION, MID_DEFI + i, d->nom[langue]);
+		snprintf(e->valeur, sizeof(e->valeur), "%s", !la ? "-" : m ? TM(MEDAILLES[m]) : "");
+		e->change = m == DEFI_OR;
+		/* (la règle est dans la fiche, à droite) */
+		if (!la)
+			snprintf(e->aide, sizeof(e->aide), "%s", TM(TM_AIDE_DEFI_PAS_LA));
+	}
+	vue->ennemi = n->choisi >= 0 && n->choisi < vue->n ? n->choisi : 0;
+	vue->niveau = defis_lire(vue->ennemi)->niveaux ? niveau : 0;
+	static char tranches[24];
+	char a[12], b[12];
+	const int famille = entrees_famille(0);
+	lien_manette_nom(SDL_CONTROLLER_BUTTON_LEFTSHOULDER, famille, a, sizeof(a));
+	lien_manette_nom(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, famille, b, sizeof(b));
+	snprintf(tranches, sizeof(tranches), "%s %s", a, b);
+	if (vue->niveau)
+		vue->boutons_lecteur[vue->n_boutons_lecteur++] = (menu_bouton){ tranches, TM(TM_B_NIVEAU) };
+	bouton("A", TM_B_JOUER);
+	bouton("B", TM_B_RETOUR);
+}
+
+/* Un défi vient de finir : sa médaille, ou ce qui a manqué */
+static void page_defi_fin(void)
+{
+	static const int CAUSES[] = { TM_DEFI_FAIT, TM_DEFI_REGLE, TM_DEFI_VAISSEAUX, TM_DEFI_AIDE, TM_DEFI_ARRETE, TM_DEFI_INSUFFISANT };
+	const defi_bilan *b = defis_bilan();
+	const defi *d = b ? defis_lire(b->defi) : NULL;
+	if (!d)
+		return;
+	if (b->medaille)
+		snprintf(vue->titre, sizeof(vue->titre), TM(TM_MEDAILLE), TM(MEDAILLES[b->medaille]));
+	else
+		snprintf(vue->titre, sizeof(vue->titre), "%s", TM(TM_DEFI_MANQUE));
+	action(MID_DEFI_REFAIRE, TM_DEFI_REFAIRE, -1, -1);
+	action(MID_DEFI_AUTRE, TM_DEFI_AUTRE, -1, -1);
+	action(MID_REPRENDRE, TM_DEFI_CONTINUER, -1, -1);
+	const int un_seul = b->cause == DEFI_VAISSEAUX && d->medaille >= DEFI_PAR_NIVEAU;
+	for (int i = 0; i < vue->n; i++)
+		snprintf(vue->e[i].aide, sizeof(vue->e[i].aide), "%s", TM(un_seul ? TM_DEFI_UN_VAISSEAU : CAUSES[b->cause]));
+	vue->n_niveaux = boss_nombre() < MENU_NIVEAUX ? boss_nombre() : MENU_NIVEAUX;
+	vue->niveau = b->niveau;
+	vue->ennemi = b->defi;
+}
+
+/* Avant un boss du boss rush : se battre, ou changer d'équipement */
+static void page_boss(void)
+{
+	char t[MENU_VALEUR];
+	const int boss = modes_boss(), reserve = modes_reserve();
+	snprintf(vue->titre, sizeof(vue->titre), "%s", boss_nom(boss, textes_langue_courante()));
+	menu_element *e = action(MID_REPRENDRE, TM_COMBATTRE, -1, -1);
+	snprintf(e->aide, sizeof(e->aide), TM(TM_AIDE_COMBATTRE), reserve);
+	for (int k = 0, i, valeur, conseil; (i = boss_choix(boss, k, &valeur, &conseil)) >= 0; k++)
+	{
+		if (valeur < 0)
+			snprintf(t, sizeof(t), "%s", TM(TM_SANS));
+		else
+			recettes_nom_valeur(i, valeur, t, sizeof(t));
+		e = choix(MID_BOSS_CHOIX + k, recettes_choix(i)->texte[textes_langue_courante()], t, -1);
+		e->change = valeur != conseil;
+		if (conseil < 0)
+			snprintf(t, sizeof(t), "%s", TM(TM_SANS));
+		else
+			recettes_nom_valeur(i, conseil, t, sizeof(t));
+		snprintf(e->aide, sizeof(e->aide), TM(TM_CONSEIL), t);
+	}
+	action(MID_MODE_ARRETER, TM_MODE_ARRETER, TM_AIDE_MODE_ARRETER, -1);
 }
 
 static void page_succes(void)
@@ -666,6 +753,9 @@ void menu_pages_construire(menu_vue *v, const menu_navigation *n, const menu_con
 	case MP_BILAN: page_bilan(); break;
 	case MP_JUKEBOX: page_jukebox(c, n); break;
 	case MP_GALERIE: page_galerie(n); break;
+	case MP_DEFIS: page_defis(n); break;
+	case MP_DEFI_FIN: page_defi_fin(); break;
+	case MP_BOSS: page_boss(); break;
 	case MP_COLLECTION: page_collection(c); break;
 	case MP_LANCER_MODE: question(TM_Q_MODE, TM_OUI_MODE, -1); break;
 	case MP_PARTIR: question(TM_Q_PARTIR, TM_OUI_MODE, -1); break;

@@ -237,6 +237,11 @@ void recettes_nom_vitesse(uint32_t valeur, char *texte, size_t taille)
 	snprintf(texte, taille, "%u", (unsigned)valeur);
 }
 
+const frontal_choix_fiche *recettes_choix(int i)
+{
+	return recettes_present() && i >= 0 && i < fiche->entrainement.n_choix ? &fiche->entrainement.choix[i] : NULL;
+}
+
 void recettes_nom_valeur(int choix, int i, char *texte, size_t taille)
 {
 	if (!recettes_present() || choix < 0 || choix >= fiche->entrainement.n_choix || i < 0

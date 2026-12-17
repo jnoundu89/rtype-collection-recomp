@@ -15,6 +15,7 @@
 #include "frontal/menu_pages.h"
 #include "frontal/modes.h"
 #include "frontal/image.h"
+#include "frontal/defis.h"
 #include "frontal/galerie.h"
 #include "frontal/infos.h"
 #include "frontal/jukebox.h"
@@ -22,6 +23,7 @@
 #include "frontal/panneaux.h"
 #include "frontal/recettes.h"
 #include "frontal/sauvegardes.h"
+#include "frontal/scores.h"
 #include "frontal/textes.h"
 #include "frontal/vitrine.h"
 
@@ -38,7 +40,7 @@ static menu_zones zones;
 
 static void aller(int page)
 {
-	if (page == MP_GALERIE && nav.page == MP_BONUS)
+	if ((page == MP_GALERIE || page == MP_DEFIS) && nav.page == MP_BONUS)
 		nav.onglet = nav.scene = 0;
 	if (page == MP_JUKEBOX)
 		nav.onglet = 0;
@@ -117,7 +119,14 @@ static int geste(int g, int entree)
 void menu_ouvrir_bilan(void)
 {
 	menu_ouvrir();
-	aller(MP_BILAN);
+	modes_bilan b;
+	aller(modes_bilan_lire(&b) && b.mode == MODE_DEFI ? MP_DEFI_FIN : MP_BILAN);
+}
+
+void menu_ouvrir_boss(void)
+{
+	menu_ouvrir();
+	aller(MP_BOSS);
 }
 
 void menu_ouvrir_continuer(void)
@@ -185,6 +194,11 @@ static void retirer_doublons(frontal_reglages *r, int action, int manette, int32
 static int changer(const menu_contexte *c, const menu_element *e, int sens)
 {
 	frontal_reglages *r = c->reglages;
+	if (e->id >= MID_BOSS_CHOIX && e->id < MID_BILAN)
+	{
+		boss_choix_changer(modes_boss(), e->id - MID_BOSS_CHOIX, sens);
+		return 0;
+	}
 	switch (e->id)
 	{
 	case MID_QUI: nav.qui = suivant(nav.qui, 3, sens); return 0;
@@ -346,12 +360,31 @@ static int valider(const menu_contexte *c)
 		ouvert = 0;
 		if (nav.page == MP_PARTIR)
 			return MENU_FERME | MENU_PARTIR;
+		/* (recommencer, pendant un défi : le même défi) */
+		if (nav.page == MP_RECOMMENCER && modes_actif() == MODE_DEFI)
+			modes_choisir(MODE_DEFI, modes_credits_index());
 		return MENU_FERME | (nav.page == MP_REMPLACER ? MENU_SAUVER : MENU_REMISE);
 	case MID_CONTINUER: ouvert = 0; return MENU_FERME | MENU_CHARGER;
 	case MID_NOUVELLE: ouvert = 0; return MENU_FERME;
 	case MID_MARQUER: ouvert = 0; return MENU_FERME | MENU_MARQUER;
 	case MID_CAPTURE: return MENU_CAPTURE;
-	case MID_MODE_ARRETER: modes_arreter(); aller(MP_BILAN); return 0;
+	case MID_MODE_ARRETER:
+	{
+		const int defi = modes_actif() == MODE_DEFI;
+		modes_arreter();
+		aller(defi ? MP_DEFI_FIN : MP_BILAN);
+		return 0;
+	}
+	case MID_DEFI_REFAIRE:
+		defis_choisir(defis_bilan()->defi, defis_bilan()->niveau);
+		modes_choisir(MODE_DEFI, modes_credits_index());
+		ouvert = 0;
+		return MENU_FERME | MENU_REMISE;
+	case MID_DEFI_AUTRE:
+		aller(MP_DEFIS);
+		nav.choisi = defis_bilan()->defi;
+		nav.onglet = defis_bilan()->niveau ? defis_bilan()->niveau - 1 : 0;
+		return 0;
 	case MID_JUKEBOX_OUVRIR: aller(MP_JUKEBOX); jouait = -1; return MENU_JUKEBOX;
 	case MID_MODE + MODE_BOSS:
 		if (!boss_pret(0))
@@ -383,6 +416,20 @@ static int valider(const menu_contexte *c)
 		nav.emplacement = e->cible;
 		ouvert = 0;
 		return MENU_FERME | MENU_CHARGER;
+	}
+	if (e->id >= MID_DEFI && e->id < MID_DEFI + DEFIS)
+	{
+		if (!defis_choisir(e->id - MID_DEFI, vue.niveau))
+			return 0;
+		modes_choisir(MODE_DEFI, modes_credits_index());
+		/* (un défi s'arrête sans question : il n'y a rien à y perdre) */
+		if (!infos_en_partie() || strstr(scores_marque(), "defi"))
+		{
+			ouvert = 0;
+			return MENU_FERME | MENU_REMISE;
+		}
+		demander(MP_LANCER_MODE);
+		return 0;
 	}
 	if (e->id >= MID_GALERIE && e->id < MID_GALERIE + GALERIE_ENTREES)
 	{
@@ -435,7 +482,8 @@ static int retour(const menu_contexte *c)
 		{
 			const int mode = modes_choisi();
 			modes_choisir(MODE_AUCUN, 0);
-			revenir(c, dessous, -1, MID_MODE + mode);
+			int niveau;
+			revenir(c, dessous, -1, mode == MODE_DEFI ? MID_DEFI + defis_choisi(&niveau) : MID_MODE + mode);
 		}
 		else
 			revenir(c, dessous, -1, page == MP_RECOMMENCER ? MID_RECOMMENCER : MID_EMPLACEMENT + nav.emplacement);
@@ -446,6 +494,9 @@ static int retour(const menu_contexte *c)
 	case MP_ACCUEIL:
 	case MP_CONTINUER:
 		/* (refuser « Continuer », c'est une nouvelle partie) */
+		ouvert = 0;
+		return MENU_FERME;
+	case MP_BOSS:
 		ouvert = 0;
 		return MENU_FERME;
 	case MP_AVANCE:
@@ -459,6 +510,7 @@ static int retour(const menu_contexte *c)
 			return 0;
 		}
 		/* fall through */
+	case MP_DEFIS:
 	case MP_SUCCES:
 	case MP_STATISTIQUES:
 	case MP_BILAN:
@@ -623,6 +675,11 @@ int menu_traiter(const menu_contexte *c)
 		case NAV_ONGLET_DROIT:
 			if (nav.page == MP_COMMANDES)
 				nav.qui = suivant(nav.qui, 3, n == NAV_ONGLET_DROIT ? 1 : -1);
+			else if (nav.page == MP_DEFIS && vue.niveau)
+			{
+				nav.onglet = suivant(vue.niveau - 1, vue.n_niveaux, n == NAV_ONGLET_DROIT ? 1 : -1);
+				son = VITRINE_DEPLACER;
+			}
 			else if (nav.page == MP_GALERIE)
 			{
 				nav.onglet = suivant(vue.niveau - 1, vue.n_niveaux, n == NAV_ONGLET_DROIT ? 1 : -1);
@@ -670,7 +727,8 @@ int menu_traiter(const menu_contexte *c)
 				if (SDL_PointInRect(&q, &zones.niveaux[i]))
 				{
 					nav.onglet = i;
-					nav.choisi = nav.haut = nav.scene = 0;
+					if (nav.page == MP_GALERIE)
+						nav.choisi = nav.haut = nav.scene = 0;
 				}
 			for (int i = 0; i < vue.n_onglets; i++)
 				if (SDL_PointInRect(&q, &zones.onglets[i]))

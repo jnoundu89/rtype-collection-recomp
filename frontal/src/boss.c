@@ -242,6 +242,58 @@ uint8_t *boss_etat(int i, size_t *taille, char *erreur, size_t taille_erreur)
 	return bloc;
 }
 
+/* ---- l'équipement choisi avant un boss ---- */
+
+static int choisis[BOSS_MAX][FICHE_CHOIX], conseils[BOSS_MAX][FICHE_CHOIX];
+
+void boss_choix_oublier(void)
+{
+	for (int i = 0; i < n_departs; i++)
+	{
+		frontal_recettes_choix c;
+		recettes_du(&departs[i], &c);
+		memcpy(choisis[i], c.choix, sizeof(choisis[i]));
+		memcpy(conseils[i], c.choix, sizeof(conseils[i]));
+	}
+}
+
+/* La plus petite valeur permise : les compteurs que le jeu ne sait pas reprendre (la Force, les Bits) ne baissent pas */
+static int plancher(int i, int choix)
+{
+	return strstr(reposer, recettes_choix(choix)->cle) ? 0 : conseils[i][choix];
+}
+
+int boss_choix(int i, int k, int *valeur, int *conseil)
+{
+	const frontal_choix_fiche *f;
+	for (int j = 0; i >= 0 && i < n_departs && (f = recettes_choix(j)) != NULL; j++)
+		if (f->en_jeu && plancher(i, j) < f->n_valeurs - 1 && k-- == 0)
+		{
+			*valeur = choisis[i][j];
+			*conseil = conseils[i][j];
+			return j;
+		}
+	return -1;
+}
+
+void boss_choix_changer(int i, int k, int sens)
+{
+	int valeur, conseil;
+	const int j = boss_choix(i, k, &valeur, &conseil);
+	if (j < 0)
+		return;
+	const int bas = plancher(i, j), n = recettes_choix(j)->n_valeurs - bas;
+	choisis[i][j] = bas + (valeur - bas + sens + n) % n;
+}
+
+void boss_equiper(int i)
+{
+	const frontal_choix_fiche *f;
+	for (int j = 0; i >= 0 && i < n_departs && (f = recettes_choix(j)) != NULL; j++)
+		if (choisis[i][j] >= 0 && choisis[i][j] != conseils[i][j])
+			fiche_ecrire(machine, f->adresse, f->taille, f->valeurs[choisis[i][j]]);
+}
+
 /* ---- côté enfant ---- */
 
 static uint32_t entrees_du(const depart *d, uint32_t n)

@@ -17,7 +17,8 @@
  *   preparation_fin = ADRESSE:TAILLE = V [si ...]   écrit au VBLANK du départ (l'invulnérabilité retirée, la Force mise
  *                                          devant) ; quatre lignes au plus
  *   rappel = ADRESSE:TAILLE = V            la Force doit être accrochée (la valeur) : sinon, le bouton 2 la rappelle
- *   reposer = clé, ...                     les choix remis à leur valeur au départ (une capsule a pu les changer)
+ *   reposer = clé, ...                     les choix remis à leur valeur au départ (une capsule a pu les changer) ; le joueur les
+ *                                          règle librement avant le boss, et les autres seulement vers le haut
  */
 #ifndef FRONTAL_BOSS_H
 #define FRONTAL_BOSS_H
@@ -49,6 +50,14 @@ int boss_prets(void);
 int boss_pret(int i);
 /* L'état du départ i (malloc), ou NULL avec le message */
 uint8_t *boss_etat(int i, size_t *taille, char *erreur, size_t taille_erreur);
+/* L'équipement que le joueur choisit avant le boss i : le choix de la fiche au rang 'k' de ceux qui se règlent (recettes_choix), sa
+ * valeur et celle conseillée (-1 : sans) ; rend -1 au-delà du dernier */
+int boss_choix(int i, int k, int *valeur, int *conseil);
+void boss_choix_changer(int i, int k, int sens);
+/* Tout revient à l'équipement conseillé (un boss rush qui commence) */
+void boss_choix_oublier(void);
+/* Le départ i vient d'être repris : pose ce qui diffère de l'équipement conseillé */
+void boss_equiper(int i);
 /* Côté enfant : calcule les départs qui manquent. Rend 0, ou 1. */
 int boss_calculer(const frontal_fiche *f);
 /* Côté enfant (la galerie) : joue le niveau du départ i depuis son début, invulnérable et sans tirer, jusqu'à 'reste' trames après

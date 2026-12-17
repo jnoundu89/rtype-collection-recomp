@@ -429,3 +429,61 @@ boss = bydo | 8 | boss_niveau_8_bloc_anime | Bydo | Bydo | plan b @ 7000
 mort = bydo | boss_niveau_8_explosions
 fr = bydo | Tes tirs ne font que des étincelles. C'est la Force qui le blesse : loge-la contre son cœur et tiens 23 secondes de contact.
 en = bydo | Your shots only make sparks. The Force is what hurts it: lodge it against its heart and hold contact for 23 seconds.
+
+[defis]
+# Les défis (frontal/include/frontal/defis.h), choisis par l'utilisateur le 2026-12-17 : les douze, des médailles seules, aucun chrono.
+# Les adresses (rtype-decompile, variables_v30.tsv) : la routine du vaisseau (0x40020), les capsules de Bits, de missiles, de vitesse et
+# de Force (0x40033, 35, 36, 37), le laser (0x4003C), la charge (+2 par trame, 0x80 au plus), le niveau de la Force (0x4003E), la Force
+# accrochée (0x4003F) et de quel côté (+0x14 de son objet, 0x40074 : 0 devant).
+pret = 0x40020:2 = 0x2027
+charge = 0x4003D:1 = 0x80
+defi = sans_force | 1 2 3 4 5 6 7 8 | niveau | franchir | vitesse=2 | Sans la Force | Without the Force
+regle = sans_force | jamais 0x40020:2 = 0x2027 si 0x4003E:1 != 0
+fr = sans_force | Finis le niveau sans jamais obtenir la Force. Attention aux cristaux : ils la font venir. La vitesse, les missiles et les Bits sont permis.
+en = sans_force | Clear the stage without ever getting the Force. Beware of crystals: they call it in. Speed, missiles and Bits are allowed.
+defi = force_libre | 1 2 3 4 5 6 7 8 | niveau | franchir | force=2,vitesse=2 | Force libre | Free Force
+regle = force_libre | jamais 0x4003F:1 = 1
+# (la Force donnée au départ vient s'accrocher seule : le temps de la lancer)
+regle = force_libre | delai 330
+fr = force_libre | La Force ne doit jamais s'accrocher au vaisseau. Si elle le fait à ton arrivée, tu as six secondes pour la relancer.
+en = force_libre | The Force must never dock with your ship. If it does as you arrive, you have six seconds to launch it.
+defi = force_arriere | 1 2 3 4 5 6 7 8 | niveau | franchir | force=2,laser=6,vitesse=2 | Force à l'arrière | Rear guard
+regle = force_arriere | jamais 0x4003F:1 = 1 si 0x40074:1 = 0
+fr = force_arriere | La Force ne doit jamais s'accrocher devant. Garde-la dans ton dos, et tire avec ce qu'il te reste.
+en = force_arriere | The Force must never dock in front. Keep it behind you, and shoot with whatever is left.
+defi = vaisseau_nu | 1 2 3 4 5 6 7 8 | niveau | franchir | | Vaisseau nu | Bare ship
+regle = vaisseau_nu | jamais 0x40020:2 = 0x2027 si 0x40033:1 != 0
+regle = vaisseau_nu | jamais 0x40020:2 = 0x2027 si 0x40035:1 != 0
+regle = vaisseau_nu | jamais 0x40020:2 = 0x2027 si 0x40036:1 != 0
+regle = vaisseau_nu | jamais 0x40020:2 = 0x2027 si 0x40037:1 != 0
+regle = vaisseau_nu | jamais 0x40020:2 = 0x2027 si 0x4003E:1 != 0
+fr = vaisseau_nu | Finis le niveau sans ramasser une seule capsule. Ton tir de base, ta vitesse de base, et rien d'autre.
+en = vaisseau_nu | Clear the stage without picking up a single item. Basic shot, basic speed, nothing else.
+defi = munitions | 1 2 3 4 5 6 7 8 | niveau | franchir | force=2,laser=6,vitesse=2 | Munitions comptées | Limited ammo
+regle = munitions | tirs 120
+fr = munitions | 120 tirs pour tout le niveau, boss compris. Chaque appui en coûte un. Le compteur vide, le bouton ne répond plus.
+en = munitions | 120 shots for the whole stage, boss included. Each press costs one. Once empty, the button stops working.
+defi = belier | 1 2 3 4 5 6 7 8 | boss | franchir | | Force bélier | Battering ram
+regle = belier | sans tir
+fr = belier | Bats le boss sans tirer. Lance la Force dans son point faible, ou pousse-la dedans toi-même.
+en = belier | Beat the boss without shooting. Launch the Force into its weak spot, or push it in yourself.
+defi = charge | 1 2 3 4 5 6 7 8 | niveau | franchir | vitesse=2 | Pleine charge | Full charge
+regle = charge | pleine charge
+fr = charge | Ne relâche le tir qu'une fois la jauge pleine. Un seul tir relâché trop tôt, et le défi est perdu.
+en = charge | Only release the shot once the gauge is full. Let go too early, even once, and you fail.
+defi = pacifiste | 1 2 4 5 6 7 | niveau | boss | force=1,vitesse=2 | Pacifiste | Pacifist
+regle = pacifiste | sans tir
+fr = pacifiste | Atteins le boss sans tirer. La Force peut te servir de bouclier.
+en = pacifiste | Reach the boss without shooting. The Force can be your shield.
+defi = remontee | 1 2 3 4 5 6 7 8 | reprise | franchir | | La remontée | The comeback
+fr = remontee | Tu viens de tout perdre. Repars sans équipement du dernier point de reprise, et finis le niveau.
+en = remontee | You have just lost everything. Start again from the last checkpoint with no equipment, and clear the stage.
+defi = un_vaisseau | - | partie | loin | | Un seul vaisseau | One ship
+fr = un_vaisseau | Depuis le début du jeu, va le plus loin possible avec un seul vaisseau.
+en = un_vaisseau | From the very start, go as far as you can with a single ship.
+defi = huit_boss | - | boss rush | battus | | Huit boss sans mourir | Eight bosses, one life
+fr = huit_boss | Les boss à la suite, avec un seul vaisseau pour tous.
+en = huit_boss | Every boss in a row, with one ship for all of them.
+defi = table_rase | 1 2 3 4 5 6 7 8 | niveau | table | force=2,laser=6,vitesse=2 | Table rase | Clean sweep
+fr = table_rase | Finis le niveau en détruisant tous les ennemis. Ceux qui sortent de l'écran font baisser ta part.
+en = table_rase | Clear the stage and destroy every enemy. Each one that leaves the screen lowers your share.

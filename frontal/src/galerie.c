@@ -274,6 +274,7 @@ static int entree_de(const char *nom)
 	return e;
 }
 
+static uint32_t passage_vus[GALERIE_ENTREES], passage_vaincus[GALERIE_ENTREES];
 static struct suivi { int emplacement, entree, x, y, trames, present, parti; } suivis[SUIVIS];
 static int n_suivis, nouveau = -1;
 static int64_t score_avant = -1;
@@ -293,6 +294,31 @@ int galerie_nouveau(void)
 	return nouveau;
 }
 
+void galerie_passage_neuf(void)
+{
+	memset(passage_vus, 0, sizeof(passage_vus));
+	memset(passage_vaincus, 0, sizeof(passage_vaincus));
+}
+
+int galerie_passage_part(void)
+{
+	uint32_t vus = 0, vaincus = 0;
+	for (int i = 0; i < n_entrees; i++)
+	{
+		vus += passage_vus[i];
+		vaincus += passage_vaincus[i];
+	}
+	return vus ? (int)(100 * vaincus / vus) : 0;
+}
+
+int galerie_passage_boss(int niveau)
+{
+	for (int i = 0; i < n_entrees; i++)
+		if (entrees[i].boss && entrees[i].niveaux >> niveau & 1u && passage_vus[i])
+			return 1;
+	return 0;
+}
+
 static int dans_l_image(int x, int y)
 {
 	return x >= 8 && x < machine->largeur - 8 && y >= 0 && y < machine->hauteur - 8;
@@ -301,6 +327,13 @@ static int dans_l_image(int x, int y)
 static int vaincre(int e, int aidee)
 {
 	galerie_entree *g = &entrees[e];
+	if (passage_vaincus[e] < passage_vus[e])
+		passage_vaincus[e]++;
+	else if (!g->rayon)
+	{
+		passage_vus[e]++;
+		passage_vaincus[e]++;
+	}
 	if (aidee)
 		return 0;
 	/* (abattu dès son arrivée : c'est une rencontre aussi ; un ennemi en morceaux ne compte qu'une victoire par rencontre) */
@@ -366,6 +399,7 @@ int galerie_trame(int64_t score, int mort, int aidee)
 			{
 				change = 1;
 				entrees[e].vus++;
+				passage_vus[e]++;
 			}
 		}
 		if (s->trames >= 12)

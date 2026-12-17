@@ -70,8 +70,11 @@ The menu
   Training    starting point, power-ups, infinite lives, invincibility, return to a marked point.
   Options     the essentials: video, sound, speed, language. Then Controls, and Advanced for the rest, with the arcade
               board's own settings (lives, difficulty...).
-  Extras      Arcade mode with a set number of credits, Boss rush and Second loop (not in Leo), Jukebox, Gallery (R-Type),
-              Achievements, Statistics. Boss rush starts you right before each boss; if you die, you go back to the same spot.
+  Extras      Arcade mode with a set number of credits, Boss rush and Second loop (not in Leo), Challenges and Gallery (R-Type),
+              Jukebox, Achievements, Statistics. Boss rush starts you right before each boss; before each one, and after each
+              lost ship, a page lets you change your gear or fight.
+              Challenges are twelve rules to beat, stage by stage: no Force, 120 shots, no shooting... A medal for each:
+              gold without losing a ship, then silver and bronze. Any help (invincibility, power-ups, rewind, debug) loses it.
               The jukebox is a full player: A plays or pauses, left and right move by 5 seconds, LT and RT change track,
               X repeats, Y shuffles, LB and RB change tab.
               The gallery shows the enemies and bosses you've met and defeated, stage by stage. Its pictures are prepared
@@ -90,7 +93,7 @@ Right stick click, or F1. It freezes the game: left and right pick a tool, up an
 group, Y lets the game run, B closes the bar. The triggers step one frame forward or back. Every game has frame stepping, slow
 motion, timing, sound voices and layers (not in Leo). R-Type also has hitboxes, names, enemy health, paths, what's coming next,
 and tools that change the game (go to any stage or boss, give items, destroy everything). Those keep the game's scores apart.
-Names are in French, as in the source code. When the game is frozen, hitboxes and names show up from the next frame.
+Object names are in French, as in the source code.
 
 Speed and slowdown
 ------------------

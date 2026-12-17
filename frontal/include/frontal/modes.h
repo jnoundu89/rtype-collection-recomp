@@ -10,7 +10,8 @@
  * - Arcade : la borne remise sous tension ; à la trame « pieces », autant de pièces que de crédits choisis (une toutes
  *   les 12 trames, tenue 6), puis la pièce ne répond plus jusqu'à la fin de la partie (retour à l'attente) ; un bilan.
  * - Boss rush : une courte partie par boss, reprise de l'état gardé juste avant lui (boss.h : l'équipement de la fiche,
- *   la musique du niveau où elle en serait). Mourir reprend le même départ avec un vaisseau de moins ; le dernier perdu,
+ *   la musique du niveau où elle en serait), que le joueur règle avant chaque départ. Mourir laisse voir l'explosion, puis
+ *   reprend le même départ avec un vaisseau de moins ; le dernier perdu,
  *   l'écran CONTINUE du jeu (une pièce y est mise), qui reprend le même boss avec tous les vaisseaux. Le niveau qui
  *   change (le boss battu) fige l'image derrière un carton « Boss suivant ». Le score est la somme. Un bilan à la fin.
  *   [modes] vies_icones = ADRESSE, PAS, PLEINE, VIDE : la tuile du premier vaisseau en réserve dans le bandeau, le pas de
@@ -32,7 +33,7 @@
 extern "C" {
 #endif
 
-enum { MODE_AUCUN, MODE_ARCADE, MODE_BOSS, MODE_TOUR, MODE_DEPART, MODE_NOMBRE };
+enum { MODE_AUCUN, MODE_ARCADE, MODE_BOSS, MODE_TOUR, MODE_DEPART, MODE_DEFI, MODE_NOMBRE };
 /* Ce que demande modes_trame */
 enum { MODES_RIEN, MODES_CARTON, MODES_REPRENDRE, MODES_BILAN };
 
@@ -65,6 +66,8 @@ uint32_t modes_preparation(void);
 void modes_lancer(void);
 /* Le boss en cours (0 : le premier), ou -1 hors du boss rush : le départ que le frontal reprend (boss_etat) */
 int modes_boss(void);
+/* Les vaisseaux en réserve du boss rush, ou -1 (pas encore lus) */
+int modes_reserve(void);
 /* Son état vient d'être repris : au lancement, après un carton (c'est alors le boss suivant), ou après MODES_REPRENDRE */
 void modes_boss_repris(void);
 /* Les recettes du mode (NULL : celles des réglages) */

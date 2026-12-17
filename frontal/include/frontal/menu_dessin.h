@@ -41,6 +41,7 @@ void menu_dessiner_lecteur(const menu_vue *v, const menu_dessin *d, int x0, int 
 
 /* La fiche de la galerie et la carte des niveaux (menu_galerie.c), au même endroit ; 'zones' : les niveaux de la carte */
 void menu_dessiner_galerie(const menu_vue *v, const menu_dessin *d, int x0, int largeur, double echelle, SDL_Rect *zones);
+void menu_dessiner_defis(const menu_vue *v, const menu_dessin *d, int x0, int largeur, double echelle, SDL_Rect *zones);
 /* Un texte sur plusieurs lignes, large de l, 'pas' points d'une ligne à l'autre ; rend leur nombre ('dessiner' 0 : les compte) */
 int menu_paragraphe(const menu_dessin *d, int x, int y, int l, int k, int pas, uint32_t rgb, const char *texte, int dessiner);
 

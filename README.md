@@ -84,7 +84,8 @@ To start a game, insert a coin, then press Start. Player 2 uses the numeric keyp
 - Saves: 9 slots, a quick save, and a game kept when you quit
 - Rewind, up to 30 seconds
 - Training: start at any stage, choose your power-ups, infinite lives, invincibility
-- Arcade mode with a set number of credits, plus boss rush and second loop in R-Type and R-Type II
+- Arcade mode with a set number of credits, plus boss rush and second loop in R-Type and R-Type II. In boss rush, you choose your gear before each boss
+- Challenges for R-Type: twelve rules to beat stage by stage, like no Force, 120 shots or no shooting at all, with bronze, silver and gold medals
 - Jukebox for each game's music and sounds, with repeat, shuffle and crossfade
 - Gallery of R-Type's enemies and bosses, filled in as you meet and defeat them
 - Debug bar: frame stepping, slow motion, timing, sound voices, and for R-Type hitboxes, enemy health, paths and what's coming next

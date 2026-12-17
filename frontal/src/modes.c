@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "frontal/boss.h"
+#include "frontal/defis.h"
 #include "frontal/fiche_f4.h"
 #include "frontal/infos.h"
 #include "frontal/reglages.h"
@@ -20,6 +21,8 @@
 #define PIECE_PAS 12u
 /* La fin de la partie : hors partie tant de trames de suite */
 #define FIN_TRAMES 60u
+/* Après une mort, le temps de voir l'explosion avant de reprendre le départ du boss */
+#define APRES_MORT 110u
 
 static const frontal_machine *machine;
 static int present;
@@ -41,16 +44,16 @@ static struct { uint32_t adresse, pas, pleine, vide; } icones;   /* les vaisseau
 static int relance_due;                 /* CONTINUE pris : le même boss repart quand le vaisseau revient */
 static frontal_reglages recettes_mode;
 static int partie_vue, lieu_depart_ok, carton;
-static uint32_t lieu_depart_n, lieu_depart_t, hors_trames, piece_continuation;
+static uint32_t lieu_depart_n, lieu_depart_t, hors_trames, piece_continuation, attente;
 static uint32_t plus_loin;              /* tour * 1000 + niveau, le plus loin atteint */
 static int64_t score_segment, score_base, score_total;
 static modes_bilan bilan;
 static int bilan_present;
 
 static const char *const NOMS[MODE_NOMBRE][2] = {
-	{ "", "" }, { "Arcade", "Arcade" }, { "Boss rush", "Boss rush" }, { "Second tour", "Second loop" }, { "", "" },
+	{ "", "" }, { "Arcade", "Arcade" }, { "Boss rush", "Boss rush" }, { "Second tour", "Second loop" }, { "", "" }, { "", "" },
 };
-static const char *const MARQUES[MODE_NOMBRE] = { "", "arcade", "boss_rush", "second_tour", "entrainement" };
+static const char *const MARQUES[MODE_NOMBRE] = { "", "arcade", "boss_rush", "second_tour", "entrainement", "defi" };
 static frontal_recettes_choix depart_direct;
 
 /* ---- la fiche ---- */
@@ -163,6 +166,7 @@ int modes_disponible(int mode)
 	case MODE_BOSS: return boss_nombre() > 0 && lancement_piece > 0;
 	case MODE_TOUR: return second_tour[0] && lancement_piece > 0;
 	case MODE_DEPART: return lancement_piece > 0;
+	case MODE_DEFI: return lancement_piece > 0 && defis_nombre() > 0;
 	default: return 0;
 	}
 }
@@ -194,17 +198,33 @@ const char *modes_nom(int mode, int langue)
 
 /* ---- le mode en cours ---- */
 
+/* Le mode repart d'un état pris juste avant un boss, ou d'une pièce et de Départ */
+static int par_etat(void)
+{
+	return actif == MODE_BOSS || (actif == MODE_DEFI && defis_boss() >= 0);
+}
+
+static int par_lancement(void)
+{
+	return actif == MODE_TOUR || actif == MODE_DEPART || (actif == MODE_DEFI && defis_boss() < 0);
+}
+
 static void commencer_segment(void)
 {
 	t_tour = 0;
 	partie_vue = lieu_depart_ok = carton = relance_due = 0;
-	hors_trames = piece_continuation = 0;
+	hors_trames = piece_continuation = attente = 0;
 	score_segment = score_base = -1;
 	segment_neuf = 1;
 	if (actif == MODE_TOUR)
 		recettes_de(second_tour);
 	else if (actif == MODE_DEPART)
 		recettes_mode.entrainement = depart_direct;
+	else if (actif == MODE_DEFI && par_lancement())
+	{
+		recettes_de(defis_recettes());
+		recettes_mode.entrainement.depart = defis_depart();
+	}
 	else
 		recettes_defaut(&recettes_mode.entrainement);   /* l'Arcade et les boss : rien de l'entraînement */
 }
@@ -252,8 +272,11 @@ void modes_mise_sous_tension(void)
 	bilan.score = -1;
 	bilan.n_boss = actif == MODE_BOSS ? boss_nombre() : 0;
 	bilan_present = 0;
-	segment = 0;
+	if (actif == MODE_DEFI)
+		defis_commencer();
+	segment = actif == MODE_DEFI && par_etat() ? defis_boss() : 0;
 	vies = vies_pleines = -1;
+	boss_choix_oublier();
 	score_total = 0;
 	plus_loin = 0;
 	credits_mode = credits[credits_choisis];
@@ -268,12 +291,17 @@ int modes_actif(void)
 
 int modes_boss(void)
 {
-	return actif == MODE_BOSS ? segment + (carton ? 1 : 0) : -1;
+	return par_etat() ? segment + (carton ? 1 : 0) : -1;
+}
+
+int modes_reserve(void)
+{
+	return actif == MODE_BOSS ? (int)vies : -1;
 }
 
 uint32_t modes_preparation(void)
 {
-	return (actif == MODE_TOUR || actif == MODE_DEPART) && !tour_lance ? lancement_piece : 0;
+	return par_lancement() && !tour_lance ? lancement_piece : 0;
 }
 
 void modes_lancer(void)
@@ -301,7 +329,9 @@ void modes_entrees(uint32_t numero, uint32_t joueurs[FRONTAL_JOUEURS])
 			joueurs[0] |= FRONTAL_PIECE;
 		return;
 	}
-	if ((actif == MODE_TOUR || actif == MODE_DEPART) && tour_lance)
+	if (actif == MODE_DEFI)
+		defis_entrees(&joueurs[0]);
+	if (par_lancement() && tour_lance)
 	{
 		const uint32_t t = t_tour++, d = lancement_depart - lancement_piece;
 		if (t < PIECE_TENUE)
@@ -352,10 +382,11 @@ static int trame_boss(int mort, int continuation)
 		vies = v;                               /* une vie gagnée au score */
 	if (mort && vies > 0)
 	{
-		/* il reste un vaisseau : le même boss repart tout de suite, sans repasser par le point de reprise du niveau */
+		/* il reste un vaisseau : le même boss repart, sans repasser par le point de reprise du niveau */
 		vies--;
 		compter_score();
-		return MODES_REPRENDRE;
+		attente = APRES_MORT;
+		return MODES_RIEN;
 	}
 	if (continuation)
 	{
@@ -385,7 +416,7 @@ static int trame_boss(int mort, int continuation)
 
 int modes_trame(int mort, int continuation)
 {
-	if (!actif || carton || ((actif == MODE_TOUR || actif == MODE_DEPART) && !tour_lance))
+	if (!actif || carton || (par_lancement() && !tour_lance))
 		return MODES_RIEN;
 	if (actif == MODE_DEPART)
 	{
@@ -394,7 +425,9 @@ int modes_trame(int mort, int continuation)
 			actif = MODE_AUCUN;
 		return MODES_RIEN;
 	}
-	if (actif == MODE_BOSS && segment_neuf)
+	if (attente)
+		return --attente ? MODES_RIEN : MODES_REPRENDRE;
+	if (par_etat() && segment_neuf)
 		premiere_trame();
 	/* seulement après le début d'une partie : au démarrage, le test de la mémoire passe un instant pour une partie */
 	const int en_partie = infos_en_partie() && recettes_partie_vue();
@@ -402,6 +435,8 @@ int modes_trame(int mort, int continuation)
 	{
 		if (!partie_vue || ++hors_trames < FIN_TRAMES)
 			return MODES_RIEN;
+		if (actif == MODE_DEFI)
+			defis_trame(0, 0, 0);
 		finir();
 		return MODES_BILAN;
 	}
@@ -412,6 +447,21 @@ int modes_trame(int mort, int continuation)
 	infos_lire("score", &score_segment);
 	if (actif == MODE_BOSS)
 		return trame_boss(mort, continuation);
+	if (actif == MODE_DEFI)
+	{
+		const int r = defis_trame(mort, continuation, 1);
+		if (r == DEFI_RIEN)
+			return MODES_RIEN;
+		if (r == DEFI_FINI)
+		{
+			finir();
+			return MODES_BILAN;
+		}
+		vies -= r == DEFI_REPRENDRE;
+		carton = r == DEFI_SUIVANT;
+		attente = carton ? 0 : APRES_MORT;
+		return carton ? MODES_CARTON : MODES_RIEN;
+	}
 	uint32_t n = 0, t = 0;
 	if (infos_lieu(&n, &t) && t * 1000u + n > plus_loin)
 	{
@@ -433,10 +483,14 @@ void modes_boss_repris(void)
 {
 	segment += carton ? 1 : 0;
 	commencer_segment();
+	if (actif == MODE_DEFI)
+		defis_segment();
 }
 
 void modes_arreter(void)
 {
+	if (actif == MODE_DEFI)
+		defis_arreter();
 	if (actif)
 		finir();
 	choisi = MODE_AUCUN;

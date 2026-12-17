@@ -346,7 +346,7 @@ void menu_dessiner_page(menu_vue *v, const menu_dessin *d, menu_zones *z)
 	avant = t;
 	page_avant = v->page;
 	glisse *= exp(-dt * 16);
-	const int large = v->page == MP_COMMANDES ? 730 : v->page == MP_JUKEBOX || v->page == MP_GALERIE ? 520 : 464, dx = (int)(-M(30) * glisse);
+	const int large = v->page == MP_COMMANDES ? 730 : v->page == MP_JUKEBOX || v->n_niveaux ? 520 : 464, dx = (int)(-M(30) * glisse);
 	int l = M(large), onglets = M(MARGE) + M(10);
 	for (int i = 0; i < v->n_onglets; i++)
 		onglets += menu_texte_largeur(d, lettre(2), v->onglets[i]) + M(16);
@@ -355,7 +355,7 @@ void menu_dessiner_page(menu_vue *v, const menu_dessin *d, menu_zones *z)
 	/* le jeu derrière : assombri, sauf quand un réglage de l'image le change sous les yeux */
 	const int id = v->choisi >= 0 && v->choisi < v->n ? v->e[v->choisi].id : 0;
 	if (!(id >= MID_ECHELLE && id <= MID_COTE_DROIT))
-		ecran_panneau((SDL_Rect){ 0, 0, SL, SH }, v->page == MP_JUKEBOX || v->page == MP_GALERIE ? 0xB8000000u : 0x78000000u);
+		ecran_panneau((SDL_Rect){ 0, 0, SL, SH }, v->page == MP_JUKEBOX || v->n_niveaux ? 0xB8000000u : 0x78000000u);
 	const uint32_t fond = menu_meler(FOND, d->accent, 14);
 	ecran_panneau((SDL_Rect){ 0, 0, l, SH }, 0xF0000000u | fond);
 	ecran_degrade((SDL_Rect){ l, 0, M(40), SH }, 0x90000000u | fond, fond, 0);
@@ -392,8 +392,8 @@ void menu_dessiner_page(menu_vue *v, const menu_dessin *d, menu_zones *z)
 	carte(v, d, l + M(40));
 	if (v->lecteur)
 		menu_dessiner_lecteur(v, d, l + M(66), SL, K);
-	if (v->niveau)
-		menu_dessiner_galerie(v, d, l + M(66), SL, K, z->niveaux);
+	if (v->n_niveaux)
+		(v->page == MP_GALERIE ? menu_dessiner_galerie : menu_dessiner_defis)(v, d, l + M(66), SL, K, z->niveaux);
 	if (v->n_boutons_lecteur)
 	{
 		/* les boutons du panneau de droite */

@@ -56,6 +56,11 @@ int galerie_avancement(int niveau);
 void galerie_oublier(void);
 int galerie_trame(int64_t score, int mort, int aidee);
 int galerie_nouveau(void);
+/* (les défis) Depuis galerie_passage_neuf : la part des rencontres finies par une victoire (en pour cent, aidée ou non), et si un boss
+ * de ce niveau a été rencontré */
+void galerie_passage_neuf(void);
+int galerie_passage_part(void);
+int galerie_passage_boss(int niveau);
 /* Écrit ce qui a changé (en fermant le jeu, en ouvrant le menu) */
 void galerie_garder(void);
 

@@ -15,7 +15,7 @@
 /* Les pages */
 enum {
 	MP_ACCUEIL, MP_SAUVEGARDES, MP_ENTRAINEMENT, MP_OPTIONS, MP_AVANCE, MP_COMMANDES, MP_QUITTER,
-	MP_BONUS, MP_SUCCES, MP_STATISTIQUES, MP_BILAN, MP_JUKEBOX, MP_GALERIE,
+	MP_BONUS, MP_SUCCES, MP_STATISTIQUES, MP_BILAN, MP_JUKEBOX, MP_GALERIE, MP_DEFIS, MP_DEFI_FIN, MP_BOSS,
 	/* (la collection) le choix du jeu : le carrousel */
 	MP_COLLECTION,
 	/* les questions, en fenêtre par-dessus la page d'où l'on vient : seulement quand on perdrait quelque chose */
@@ -97,7 +97,7 @@ typedef struct menu_vue {
 	menu_bouton boutons_lecteur[MENU_BOUTONS];
 	int n_boutons_lecteur;
 	/* la galerie : le niveau montré (de 1 à n_niveaux ; 0 : pas la galerie), l'ennemi choisi, et sa scène plutôt que lui */
-	int niveau, n_niveaux, ennemi, scene;
+	int niveau, n_niveaux, ennemi, scene;   /* (les défis : le défi choisi à la place de l'ennemi ; niveau 0, un défi sans niveau) */
 } menu_vue;
 
 /* Les éléments, par leur rôle (menu.c les applique) */
@@ -120,10 +120,13 @@ enum {
 	MID_STAT = 900,                     /* + statistique */
 	MID_MODE = 1100,                    /* + mode (modes.h) */
 	MID_MODE_CREDITS = 1110, MID_MODE_ARRETER,
+	MID_BOSS_CHOIX = 1150,              /* + rang de l'équipement (boss_choix) */
 	MID_BILAN = 1200,                   /* + ligne du bilan */
 	MID_JUKEBOX = 1300,                 /* + entrée du jukebox */
 	MID_JUKEBOX_OUVRIR = 1500,
 	MID_GALERIE = 1510,                 /* + ennemi */
+	MID_DEFI = 1560,                    /* + défi */
+	MID_DEFI_REFAIRE = 1590, MID_DEFI_AUTRE,
 	MID_JEU = 1600                      /* + rang du jeu dans la collection */
 };
 

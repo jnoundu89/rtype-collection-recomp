@@ -29,11 +29,15 @@
 #include "image_m72.h"
 #include "jeu_m72.h"
 
+#include "frontal/textes.h"
 #include "irem/v30.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+/* Un texte dans la langue du menu */
+#define L(fr, en) (textes_langue_courante() ? (en) : (fr))
 
 #define IPS (8000000.0 / (512.0 * 284.0))   /* images par seconde de la borne */
 
@@ -57,7 +61,11 @@ static int coupable_age, en_vie;
 
 /* les boîtes des ennemis relevées pendant la trame : objet (BP) et début de sa table */
 #define MAX_RELEVES 128
-static struct { uint16_t bp; uint32_t table; } releves[MAX_RELEVES];
+typedef struct releve { uint16_t bp; uint32_t table; } releve;
+static releve releves[MAX_RELEVES], touchables[MAX_RELEVES];   /* ceux de la trame en cours, et de la dernière finie */
+static int n_touchables;
+static unsigned objets[100];            /* la liste chaînée, à la dernière trame */
+static int n_objets;
 static int n_releves;
 
 /* suivi d'une trame à l'autre (modele.lua) */
@@ -170,9 +178,9 @@ static int est_balle(const entrainement_nom *r)
 	return r && strstr(r->nom, "balle") != NULL;
 }
 
-static void suivre_balles(const unsigned *objets, int n)
+static void suivre_balles(void)
 {
-	for (int i = 0; i < n; i++)
+	for (int i = 0; i < n_objets; i++)
 	{
 		const unsigned b = objets[i], k = b / 0x20 % (0x2000 / 0x20);
 		const uint16_t avant = balles[k].routine;
@@ -181,7 +189,7 @@ static void suivre_balles(const unsigned *objets, int n)
 			continue;
 		int proche = 64;
 		balles[k].tireur = NULL;
-		for (int j = 0; j < n; j++)
+		for (int j = 0; j < n_objets; j++)
 		{
 			const entrainement_nom *r = routine(u16(objets[j]));
 			const int d = abs((int)u16(objets[j] + 4) - (int)u16(b + 4)) + abs((int)u16(objets[j] + 8) - (int)u16(b + 8));
@@ -252,11 +260,11 @@ static void jauge(unsigned o)
 }
 
 /* Les dernières positions de chaque objet, en points qui s'effacent */
-static void suivre_trajets(const unsigned *objets, int n)
+static void suivre_trajets(void)
 {
 	static uint8_t vus[OBJETS];
 	memset(vus, 0, sizeof(vus));
-	for (int i = 0; i < n; i++)
+	for (int i = 0; i < n_objets; i++)
 	{
 		const unsigned k = (objets[i] - 0x05C0u) / 0x40u;
 		if (k >= OBJETS)
@@ -270,13 +278,17 @@ static void suivre_trajets(const unsigned *objets, int n)
 		trajets[k].y[trajets[k].n++ % TRAJET] = (int16_t)y;
 		vus[k] = 1;
 	}
-	surcouche.n_points = 0;
 	for (int k = 0; k < OBJETS; k++)
-	{
 		if (!vus[k])
 			trajets[k].n = 0;
+}
+
+static void dessiner_trajets(void)
+{
+	for (int k = 0; k < OBJETS; k++)
+	{
 		const entrainement_nom *r = routine(trajets[k].routine);
-		if (!voir_trajets || !trajets[k].n || !r || r->famille == 1)
+		if (!trajets[k].n || !r || r->famille == 1)
 			continue;
 		const uint32_t c = r->famille == 2 ? ROUGE : CYAN;
 		for (int a = 2; a < TRAJET && a < trajets[k].n && surcouche.n_points < FRONTAL_MAX_POINTS; a += 2)
@@ -331,35 +343,35 @@ static int ligne_boss(const char *type, unsigned o, char *l, size_t taille)
 	{
 		const long v = (long)u16(o + 0x3E);
 		secondes(s, sizeof(s), v);
-		snprintf(l, taille, "Boss 1 : fin au délai dans %ld (%s)", v, s);
+		snprintf(l, taille, L("Boss 1 : fin au délai dans %ld (%s)", "Boss 1: leaves in %ld (%s)"), v, s);
 	}
 	else if (!strcmp(type, "BossNiveau2Attente"))
 	{
 		const long v = 0x1740 - (long)u16(o + 0x10);
 		secondes(s, sizeof(s), v);
-		snprintf(l, taille, "Boss 2 : fin au délai dans %ld (%s)", v, s);
+		snprintf(l, taille, L("Boss 2 : fin au délai dans %ld (%s)", "Boss 2: leaves in %ld (%s)"), v, s);
 	}
 	else if (!strcmp(type, "CuirasseGeantChef"))
-		snprintf(l, taille, "Cuirassé : compteur du combat %X (fondu à 1180)", u16(o + 0x32));
+		snprintf(l, taille, L("Cuirassé : compteur du combat %X (fondu à 1180)", "Battleship: fight counter %X (fade at 1180)"), u16(o + 0x32));
 	else if (!strcmp(type, "BossNiveau5Noyau"))
 	{
 		const long v = (long)u16(o + 0x26);
 		secondes(s, sizeof(s), v);
-		snprintf(l, taille, "Boss 5 : départ du noyau dans %ld (%s), dégâts %u/%u", v, s, u8(o + 0x1F), u8(o + 0x2F));
+		snprintf(l, taille, L("Boss 5 : départ du noyau dans %ld (%s), dégâts %u/%u", "Boss 5: core leaves in %ld (%s), damage %u/%u"), v, s, u8(o + 0x1F), u8(o + 0x2F));
 	}
 	else if (!strcmp(type, "BossNiveau7Chef"))
 	{
 		const long v = 0x1120 - (long)u16(o + 0x10);
 		secondes(s, sizeof(s), v);
-		snprintf(l, taille, "Boss 7 : fin au délai dans %ld (%s)", v, s);
+		snprintf(l, taille, L("Boss 7 : fin au délai dans %ld (%s)", "Boss 7: ends in %ld (%s)"), v, s);
 	}
 	else if (!strcmp(type, "BossNiveau7Corps"))
 	{
 		const unsigned t = u16(o + 0x30);
 		char inv[48] = "";
 		if (t < 0x500)
-			snprintf(inv, sizeof(inv), ", invulnérable encore %u", 0x500 - t);
-		snprintf(l, taille, "Boss 7 : corps %u/%u dégâts%s", u8(o + 0x1F), u8(o + 0x2F), inv);
+			snprintf(inv, sizeof(inv), L(", invulnérable encore %u", ", cannot be hurt for %u"), 0x500 - t);
+		snprintf(l, taille, L("Boss 7 : corps %u/%u dégâts%s", "Boss 7: body %u/%u damage%s"), u8(o + 0x1F), u8(o + 0x2F), inv);
 	}
 	else if (!strcmp(type, "Boss8Chronogramme"))
 	{
@@ -367,48 +379,32 @@ static int ligne_boss(const char *type, unsigned o, char *l, size_t taille)
 		const unsigned c = u16(o + 0x38);
 		char quand[64];
 		if (t < 0xBC0)
-			snprintf(quand, sizeof(quand), "cœur actif dans %ld", 0xBC0 - t);
+			snprintf(quand, sizeof(quand), L("cœur actif dans %ld", "heart active in %ld"), 0xBC0 - t);
 		else
 		{
 			secondes(s, sizeof(s), 0x2000 - t);
-			snprintf(quand, sizeof(quand), "mort au délai dans %ld (%s)", 0x2000 - t, s);
+			snprintf(quand, sizeof(quand), L("mort au délai dans %ld (%s)", "dies by itself in %ld (%s)"), 0x2000 - t, s);
 		}
-		snprintf(l, taille, "Boss 8 : %s ; contact Force %u/%u", quand, c, 0x500u);
+		snprintf(l, taille, L("Boss 8 : %s ; contact Force %u/%u", "Boss 8: %s; Force contact %u/%u"), quand, c, 0x500u);
 	}
 	else
 		return 0;
 	return 1;
 }
 
-void entrainement_trame(uint32_t numero)
+/* Les outils allumés, un bit chacun : ce que montre la dernière surcouche construite */
+static unsigned montres;
+
+static unsigned allumes(void)
 {
-	(void)numero;
-	if (!carte_e)
-		return;
-	trame++;
-	const int niveau = (int)u8(0x2FCD);
-	if (niveau != niveau_prec)
-	{
-		niveau_prec = niveau;
-		debut_niveau = trame;
-		ralentis = 0;
-	}
-	const int32_t compteur = (int32_t)u16(0x2EB6);          /* compteur_jeu : +1 par trame traitée */
-	const int lente = compteur == compteur_prec && niveau >= 1 && niveau <= 16;
-	compteur_prec = compteur;
-	if (lente)
-		ralentis++;
-	historique[trame % 550] = (uint8_t)lente;
+	return (unsigned)(voir_boites | voir_noms << 1 | voir_resistance << 2 | voir_trajets << 3 | voir_avenir << 4 | voir_tableau << 5);
+}
 
-	surcouche.n_boites = 0;
-	surcouche.n_textes = 0;
-
-	/* objets de la liste chaînée */
-	unsigned objets[100];
-	int n_objets = 0;
-	for (unsigned o = u16(0x0540 + 0x1C); o != 0 && o != 0x0540 && n_objets < 100; o = u16(o + 0x1C))
-		objets[n_objets++] = o;
-
+/* Ce que les outils allumés montrent de la dernière trame */
+static void construire(void)
+{
+	montres = allumes();
+	surcouche.n_boites = surcouche.n_textes = surcouche.n_points = 0;
 	if (voir_boites)
 	{
 		boite(0x56, u8(0x57) ? BLANC : VERT);
@@ -421,37 +417,16 @@ void entrainement_trame(uint32_t numero)
 		for (unsigned e = 0xA0; e <= 0x440; e += 0x20)
 			if (e != 0x100 && e != 0x120 && e != 0x140 && u8(e + 0x17) && u16(e) && !destruction)
 				boite(e + 0x16, JAUNE);
-		for (int i = 0; i < n_releves; i++)
+		for (int i = 0; i < n_touchables; i++)
 		{
-			const int x = (int)u16(releves[i].bp + 4u), y = (int)u16(releves[i].bp + 8u);
-			const uint32_t t = releves[i].table;
+			const int x = (int)u16(touchables[i].bp + 4u), y = (int)u16(touchables[i].bp + 8u);
+			const uint32_t t = touchables[i].table;
 			cadre(x + s16_rom(t), x + s16_rom(t + 2), y + s16_rom(t + 4), y + s16_rom(t + 6), ROUGE);
 		}
 	}
-	suivre_balles(objets, n_objets);
-	/* (la galerie) qui touche le vaisseau : il explosera la trame d'après */
-	coupable_age++;
-	for (int i = 0; i < n_releves; i++)
-	{
-		const int x = (int)u16(releves[i].bp + 4u), y = (int)u16(releves[i].bp + 8u);
-		const uint32_t t = releves[i].table;
-		if (x + s16_rom(t) <= (int)u16(0x5A) && x + s16_rom(t + 2) >= (int)u16(0x58) && y + s16_rom(t + 4) <= (int)u16(0x5E)
-			&& y + s16_rom(t + 6) >= (int)u16(0x5C))
-		{
-			const entrainement_nom *r = routine(u16(releves[i].bp));
-			coupable = est_balle(r) ? balles[releves[i].bp / 0x20u % (0x2000 / 0x20)].tireur : r ? r->nom : NULL;
-			coupable_age = 0;
-		}
-	}
-	/* le vaisseau vient d'exploser (0x2027 : sa routine en jeu) : contre lui, ou contre autre chose */
-	if (en_vie && u16(0x20) != 0x2027u)
-		tueur = coupable_age < 4 ? coupable : NULL;
-	en_vie = u16(0x20) == 0x2027u;
 	/* (les objets testés pendant la trame : les autres se servent du même champ pour autre chose) */
-	for (int i = 0; voir_resistance && i < n_releves; i++)
-		jauge(releves[i].bp);
-	n_releves = 0;
-
+	for (int i = 0; voir_resistance && i < n_touchables; i++)
+		jauge(touchables[i].bp);
 	if (voir_noms)
 		for (int i = 0; i < n_objets; i++)
 		{
@@ -467,7 +442,8 @@ void entrainement_trame(uint32_t numero)
 				snprintf(t->texte, sizeof(t->texte), "%s", r->nom);
 			}
 		}
-	suivre_trajets(objets, n_objets);
+	if (voir_trajets)
+		dessiner_trajets();
 	if (voir_avenir)
 		a_venir();
 
@@ -479,16 +455,16 @@ void entrainement_trame(uint32_t numero)
 			recents += historique[i];
 		frontal_texte *l = texte(2, 2, BLANC, 1);
 		if (l)
-			snprintf(l->texte, sizeof(l->texte), "Niveau %d%s  %d:%05.2f  distance %04X  rang %u", niveau,
-				u8(0x2F2D) ? " (2e tour)" : "", (int)(t / 60.0), t - 60.0 * (int)(t / 60.0), u16(0x2F4B), u8(0x2F2E));
+			snprintf(l->texte, sizeof(l->texte), L("Niveau %d%s  %d:%05.2f  distance %04X  rang %u", "Stage %d%s  %d:%05.2f  distance %04X  rank %u"), niveau_prec,
+				u8(0x2F2D) ? L(" (2e tour)", " (loop 2)") : "", (int)(t / 60.0), t - 60.0 * (int)(t / 60.0), u16(0x2F4B), u8(0x2F2E));
 		l = texte(2, 11, BLANC, 1);
 		if (l)
-			snprintf(l->texte, sizeof(l->texte), "Objets %d/94  ralentissement %u images (%u %% sur 10 s)  aléa "
-				"%02X%02X%02X", n_objets, ralentis, recents * 100u / 550u, u8(0x2F28), u8(0x2F29), u8(0x2F2A));
+			snprintf(l->texte, sizeof(l->texte), L("Objets %d/94  ralentissement %u images (%u %% sur 10 s)  aléa %02X%02X%02X",
+				"Objects %d/94  slowdown %u frames (%u %% over 10 s)  RNG %02X%02X%02X"), n_objets, ralentis, recents * 100u / 550u, u8(0x2F28), u8(0x2F29), u8(0x2F2A));
 		l = texte(2, 20, BLANC, 1);
 		if (l)
-			snprintf(l->texte, sizeof(l->texte), "Force niv. %u %s  Bits %u  missiles %u  vitesse %u", u8(0x3E),
-				u8(0x3F) ? "accrochée" : "libre", u8(0x33), u8(0x35), u8(0x36));
+			snprintf(l->texte, sizeof(l->texte), L("Force niv. %u %s  Bits %u  missiles %u  vitesse %u", "Force lv. %u %s  Bits %u  missiles %u  speed %u"), u8(0x3E),
+				u8(0x3F) ? L("accrochée", "attached") : L("libre", "free"), u8(0x33), u8(0x35), u8(0x36));
 		int y = 29, boss6 = 0;
 		const char *deja[16];
 		int n_deja = 0;
@@ -515,7 +491,7 @@ void entrainement_trame(uint32_t numero)
 				boss6 = 1;
 				const long reste = 0x800 - (long)(trame - boss6_depuis);
 				secondes(s, sizeof(s), reste);
-				snprintf(ligne, sizeof(ligne), "Boss 6 : fin au délai dans %ld (%s)", reste, s);
+				snprintf(ligne, sizeof(ligne), L("Boss 6 : fin au délai dans %ld (%s)", "Boss 6: ends in %ld (%s)"), reste, s);
 			}
 			else if (!ligne_boss(r->type, objets[i], ligne, sizeof(ligne)))
 				continue;
@@ -527,12 +503,56 @@ void entrainement_trame(uint32_t numero)
 		}
 		if (!boss6)
 			boss6_vu = 0;
-	}
-}
+	}}
 
-const frontal_surcouche *entrainement_surcouche_courante(void)
+static void g_trame(void *c, uint32_t numero)
 {
-	return &surcouche;
+	(void)c;
+	(void)numero;
+	if (!carte_e)
+		return;
+	trame++;
+	const int niveau = (int)u8(0x2FCD);
+	if (niveau != niveau_prec)
+	{
+		niveau_prec = niveau;
+		debut_niveau = trame;
+		ralentis = 0;
+	}
+	const int32_t compteur = (int32_t)u16(0x2EB6);          /* compteur_jeu : +1 par trame traitée */
+	const int lente = compteur == compteur_prec && niveau >= 1 && niveau <= 16;
+	compteur_prec = compteur;
+	if (lente)
+		ralentis++;
+	historique[trame % 550] = (uint8_t)lente;
+
+	n_objets = 0;
+	for (unsigned o = u16(0x0540 + 0x1C); o != 0 && o != 0x0540 && n_objets < 100; o = u16(o + 0x1C))
+		objets[n_objets++] = o;
+	suivre_balles();
+	/* (la galerie) qui touche le vaisseau : il explosera la trame d'après */
+	coupable_age++;
+	for (int i = 0; i < n_releves; i++)
+	{
+		const int x = (int)u16(releves[i].bp + 4u), y = (int)u16(releves[i].bp + 8u);
+		const uint32_t t = releves[i].table;
+		if (x + s16_rom(t) <= (int)u16(0x5A) && x + s16_rom(t + 2) >= (int)u16(0x58) && y + s16_rom(t + 4) <= (int)u16(0x5E)
+			&& y + s16_rom(t + 6) >= (int)u16(0x5C))
+		{
+			const entrainement_nom *r = routine(u16(releves[i].bp));
+			coupable = est_balle(r) ? balles[releves[i].bp / 0x20u % (0x2000 / 0x20)].tireur : r ? r->nom : NULL;
+			coupable_age = 0;
+		}
+	}
+	/* le vaisseau vient d'exploser (0x2027 : sa routine en jeu) : contre lui, ou contre autre chose */
+	if (en_vie && u16(0x20) != 0x2027u)
+		tueur = coupable_age < 4 ? coupable : NULL;
+	en_vie = u16(0x20) == 0x2027u;
+	suivre_trajets();
+	memcpy(touchables, releves, sizeof(*releves) * (size_t)n_releves);
+	n_touchables = n_releves;
+	n_releves = 0;
+	construire();
 }
 
 /* ---- le greffon ---- */
@@ -543,15 +563,12 @@ static void g_brancher(void *c)
 	entrainement_brancher(jeu_m72_carte());
 }
 
-static void g_trame(void *c, uint32_t numero)
-{
-	(void)c;
-	entrainement_trame(numero);
-}
-
 static const frontal_surcouche *g_surcouche(void *c)
 {
 	(void)c;
+	/* (jeu figé : un outil qu'on allume se voit tout de suite) */
+	if (carte_e && allumes() != montres)
+		construire();
 	return &surcouche;
 }
 

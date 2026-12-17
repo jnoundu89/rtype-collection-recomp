@@ -64,6 +64,8 @@ void menu_ouvrir(void);
 void menu_ouvrir_continuer(void);
 /* (bonus) Ouvre le menu sur le bilan du mode qui vient de finir */
 void menu_ouvrir_bilan(void);
+/* (boss rush) L'équipement, avant un boss ; le menu fermé, le combat commence */
+void menu_ouvrir_boss(void);
 /* (la collection) Ouvre le menu sur le choix du jeu, 'choisi' en premier ; 'au_lancement' : rien n'a encore été joué (B
  * n'y revient pas à l'accueil) */
 void menu_ouvrir_collection(int au_lancement, int choisi);
