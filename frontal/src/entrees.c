@@ -9,6 +9,7 @@
 #define MANETTES 2
 #define SEUIL_AXE 16384
 #define SEUIL_CAPTURE 24000
+#define SEUIL_RELACHE 12000           /* (le menu) le levier revenu vers le centre */
 #define REPETITION_PREMIERE 400       /* millisecondes */
 #define REPETITION_SUIVANTE 80
 
@@ -357,10 +358,32 @@ static int epaule_seule = -1;          /* (refonte du menu) le bouton de tranche
 static int32_t capture_lien;
 static Uint32 capture_fin;
 
+/* Gauche ou droite, déjà comptée et pas encore relâchée : la suivante du même côté est une répétition (ou un rebond du levier) */
+#define REPETEE 0x100
+static int sens_tenu, nav_repetee;
+
 static void pousser(int nav)
 {
+	const int cote = nav == NAV_GAUCHE || nav == NAV_DROITE, repetee = cote && nav == sens_tenu;
+	if (cote)
+		sens_tenu = nav;
 	if (n_nav < FILE_NAV)
-		file_nav[(debut_nav + n_nav++) % FILE_NAV] = nav;
+		file_nav[(debut_nav + n_nav++) % FILE_NAV] = nav | (repetee ? REPETEE : 0);
+}
+
+/* La croix relâchée et le levier revenu nettement vers le centre, à toutes les manettes : le coup suivant est un nouveau */
+static void relacher_sens(void)
+{
+	for (int j = 0; j < MANETTES; j++)
+	{
+		if (!presente(j))
+			continue;
+		const Sint16 x = axe(j, SDL_CONTROLLER_AXIS_LEFTX);
+		if (x > SEUIL_RELACHE || x < -SEUIL_RELACHE || bouton(j, SDL_CONTROLLER_BUTTON_DPAD_LEFT)
+			|| bouton(j, SDL_CONTROLLER_BUTTON_DPAD_RIGHT))
+			return;
+	}
+	sens_tenu = NAV_RIEN;
 }
 
 static int direction_manette(void)
@@ -421,8 +444,8 @@ void entrees_evenement(const SDL_Event *e)
 		{
 		case SDL_SCANCODE_UP: pousser(NAV_HAUT); break;
 		case SDL_SCANCODE_DOWN: pousser(NAV_BAS); break;
-		case SDL_SCANCODE_LEFT: pousser(NAV_GAUCHE); break;
-		case SDL_SCANCODE_RIGHT: pousser(NAV_DROITE); break;
+		case SDL_SCANCODE_LEFT: sens_tenu = e->key.repeat ? NAV_GAUCHE : NAV_RIEN; pousser(NAV_GAUCHE); break;
+		case SDL_SCANCODE_RIGHT: sens_tenu = e->key.repeat ? NAV_DROITE : NAV_RIEN; pousser(NAV_DROITE); break;
 		case SDL_SCANCODE_RETURN: case SDL_SCANCODE_KP_ENTER: case SDL_SCANCODE_SPACE:
 			if (!e->key.repeat) pousser(NAV_VALIDER);
 			break;
@@ -548,11 +571,18 @@ void entrees_navigation_vider(void)
 	souris_bougee = 0;                /* seul un mouvement de la souris après l'ouverture choisit une ligne */
 	/* une direction déjà tenue ne compte qu'une fois relâchée puis reprise */
 	direction_tenue = direction_manette();
+	sens_tenu = direction_tenue;
 	prochaine_repetition = SDL_GetTicks() + REPETITION_PREMIERE;
+}
+
+int entrees_navigation_repetee(void)
+{
+	return nav_repetee;
 }
 
 int entrees_navigation(void)
 {
+	relacher_sens();
 	/* les directions tenues à la manette, avec répétition */
 	const int d = capture ? NAV_RIEN : direction_manette();
 	const Uint32 maintenant = SDL_GetTicks();
@@ -573,7 +603,8 @@ int entrees_navigation(void)
 	}
 	if (!n_nav)
 		return NAV_RIEN;
-	const int nav = file_nav[debut_nav];
+	const int nav = file_nav[debut_nav] & ~REPETEE;
+	nav_repetee = (file_nav[debut_nav] & REPETEE) != 0;
 	debut_nav = (debut_nav + 1) % FILE_NAV;
 	n_nav--;
 	return nav;

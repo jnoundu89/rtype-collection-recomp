@@ -64,6 +64,9 @@ void entrees_retenir(int oui);
 int entrees_gachettes(void);
 /* Le prochain évènement de navigation (NAV_RIEN : aucun). Les directions maintenues se répètent. */
 int entrees_navigation(void);
+/* La dernière direction rendue, gauche ou droite, est-elle une répétition : tenue, ou un levier pas revenu vers le centre ?
+ * (le carrousel l'ignore : un appui, une borne) */
+int entrees_navigation_repetee(void);
 /* La souris : sa position dans la fenêtre, et si elle a bougé depuis le dernier appel */
 int entrees_souris(int *x, int *y);
 

@@ -628,9 +628,9 @@ int menu_traiter(const menu_contexte *c)
 	int x = 0, y = 0;
 	if (entrees_souris(&x, &y))
 	{
-		/* la souris survole un élément : elle le choisit */
+		/* la souris survole un élément : elle le choisit (pas une borne : elles tournent, une autre viendrait sous le pointeur) */
 		const SDL_Point q = { x, y };
-		for (int i = 0; i < vue.n; i++)
+		for (int i = 0; i < vue.n && nav.page != MP_COLLECTION; i++)
 			if (menu_pages_choisissable(&vue.e[i]) && SDL_PointInRect(&q, &zones.elements[i]))
 			{
 				nav.choisi = i;
@@ -657,7 +657,11 @@ int menu_traiter(const menu_contexte *c)
 		case NAV_GAUCHE:
 		case NAV_DROITE:
 			if (nav.page == MP_COLLECTION)
-				deplacer(n == NAV_DROITE ? 1 : -1);
+			{
+				/* un appui, une borne : une direction tenue ne fait pas tourner les bornes */
+				if (!entrees_navigation_repetee())
+					deplacer(n == NAV_DROITE ? 1 : -1);
+			}
 			else if (nav.page == MP_JUKEBOX && c->jukebox_joue >= 0 && c->jukebox->entrees[c->jukebox_joue].genre <= JUKEBOX_AIR)
 				drapeaux |= geste(n == NAV_DROITE ? LECTEUR_AVANCER : LECTEUR_RECULER, -1);
 			else if (e && e->genre == ME_CHOIX)
@@ -739,6 +743,13 @@ int menu_traiter(const menu_contexte *c)
 			for (int i = 0; i < vue.n; i++)
 				if (menu_pages_choisissable(&vue.e[i]) && SDL_PointInRect(&q, &zones.elements[i]))
 				{
+					/* une borne de côté vient devant ; un clic sur celle de devant l'ouvre */
+					if (nav.page == MP_COLLECTION && i != nav.choisi)
+					{
+						nav.choisi = i;
+						son = VITRINE_DEPLACER;
+						break;
+					}
 					nav.choisi = i;
 					for (int k = 0; k < 2; k++)
 						if (vue.e[i].genre == ME_LIEN && SDL_PointInRect(&q, &zones.liens[i][k]))

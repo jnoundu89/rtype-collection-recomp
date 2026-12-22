@@ -32,7 +32,7 @@ The demos shown on the cabinets are prepared from your ROMs the first time. It t
 | System | File | How to start |
 |---|---|---|
 | Windows 10 or 11, 64-bit | `…-windows-x64.zip` | Unzip it, then run `rtype-collection.exe`. If Windows says it protected your PC, choose **More info**, then **Run anyway**: the program isn't signed. |
-| Linux, 64-bit | `…-linux-x64.tar.gz` | Extract it, then run `./rtype-collection`. It needs SDL2 (`libsdl2-2.0-0` on Debian and Ubuntu, `SDL2` on Fedora, `sdl2` on Arch) and glibc 2.34 or newer. |
+| Linux, 64-bit | `…-linux-x64.tar.gz` | Extract it, then run `./rtype-collection`. It needs SDL2 (`libsdl2-2.0-0` on Debian and Ubuntu, `SDL2` on Fedora, `sdl2` on Arch) and glibc 2.35 or newer. |
 | Steam Deck | `…-linux-x64.tar.gz` | In Desktop Mode, extract it and add `rtype-collection` to Steam as a non-Steam game. Copy your ROMs to `Downloads`, then play in Game Mode. |
 
 There's no macOS version.
